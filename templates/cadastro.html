@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Criar Conta{% endblock %}
+
+{% block content %}
+<div class="form-card">
+  <div style="text-align: center; margin-bottom: 1.5rem;">
+    <h2 style="font-size: 1.75rem; font-weight: 700;">Crie sua conta</h2>
+    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">
+      Comece a catalogar suas leituras hoje mesmo
+    </p>
+  </div>
+
+  <form method="POST" action="{{ url_for('auth.cadastro') }}">
+    <div class="form-group">
+      <label class="form-label" for="nome">Nome Completo</label>
+      <input type="text" id="nome" name="nome" class="form-control" placeholder="Seu nome" value="{{ nome or '' }}" required autofocus>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="email">E-mail</label>
+      <input type="email" id="email" name="email" class="form-control" placeholder="seu@email.com" value="{{ email or '' }}" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="senha">Senha (mínimo 8 caracteres)</label>
+      <input type="password" id="senha" name="senha" class="form-control" placeholder="••••••••" required minlength="8">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="confirmar_senha">Confirmar Senha</label>
+      <input type="password" id="confirmar_senha" name="confirmar_senha" class="form-control" placeholder="••••••••" required minlength="8">
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem; padding: 0.75rem;">
+      Criar Conta
+    </button>
+  </form>
+
+  <div style="text-align: center; margin-top: 1.5rem; font-size: 0.9rem; color: var(--text-secondary);">
+    Já possui uma conta? <a href="{{ url_for('auth.login') }}">Fazer Login</a>
+  </div>
+</div>
+{% endblock %}

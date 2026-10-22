@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Minha Estante{% endblock %} — Gerenciador de Coleções</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <!-- Navbar Superior -->
+  <header class="navbar">
+    <a href="{{ url_for('auth.index') }}" class="brand">
+      <span>📚</span>
+      <span>Minha Estante</span>
+    </a>
+
+    <nav class="nav-links">
+      {% if current_user.is_authenticated %}
+        <span class="user-greeting">👋 Olá, <strong>{{ current_user.nome }}</strong></span>
+        <a href="{{ url_for('itens.colecao') }}" class="btn btn-secondary btn-sm">Minha Coleção</a>
+        <a href="{{ url_for('listas.listar') }}" class="btn btn-secondary btn-sm">📋 Listas</a>
+        <a href="{{ url_for('itens.novo_item') }}" class="btn btn-primary btn-sm">+ Novo Item</a>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-danger btn-sm">Sair</a>
+      {% else %}
+        <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-sm">Entrar</a>
+        <a href="{{ url_for('auth.cadastro') }}" class="btn btn-primary btn-sm">Criar Conta</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="container">
+    <!-- Mensagens Flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-messages">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              <span>{{ message }}</span>
+              <button onclick="this.parentElement.remove()" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:bold;">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="footer">
+    <p>Minha Estante &copy; 2026 — Projeto Integrador de Software (Análise & Projeto + Qualidade + Serviços Web)</p>
+  </footer>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

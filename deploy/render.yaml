@@ -1,0 +1,22 @@
+# Blueprint de Deploy no Render (Plataforma Gratuita)
+services:
+  - type: web
+    name: minha-estante
+    env: python
+    region: ohio
+    plan: free
+    buildCommand: pip install -r requirements.txt gunicorn
+    startCommand: gunicorn --config deploy/gunicorn.conf.py "app:create_app()"
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        value: sqlite:////var/data/minha_estante.db
+    disk:
+      name: sqlite-disk
+      mountPath: /var/data
+      sizeGB: 1

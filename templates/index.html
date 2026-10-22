@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Bem-vindo{% endblock %}
+
+{% block content %}
+<div style="text-align: center; max-width: 750px; margin: 3rem auto;">
+  <div style="font-size: 4rem; margin-bottom: 1rem;">📚 🦸 📺</div>
+  <h1 style="font-size: 2.5rem; font-weight: 800; margin-bottom: 1rem; background: linear-gradient(135deg, var(--text-primary), var(--purple-light)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+    Sua coleção de HQs, livros e séries em um só lugar
+  </h1>
+  <p style="font-size: 1.15rem; color: var(--text-secondary); margin-bottom: 2.5rem; line-height: 1.8;">
+    Organize o que você já leu, o que está acompanhando e o que quer ler no futuro. Acompanhe seu progresso por páginas ou episódios, avalie com estrelas e crie listas personalizadas.
+  </p>
+
+  <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+    <a href="{{ url_for('auth.cadastro') }}" class="btn btn-primary" style="padding: 0.8rem 2rem; font-size: 1.1rem;">
+      Começar Gratuitamente
+    </a>
+    <a href="{{ url_for('auth.login') }}" class="btn btn-secondary" style="padding: 0.8rem 2rem; font-size: 1.1rem;">
+      Já tenho uma conta
+    </a>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-top: 4rem; text-align: left;">
+    <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;">
+      <div style="font-size: 2rem; margin-bottom: 0.5rem;">📊</div>
+      <h3 style="margin-bottom: 0.5rem; color: var(--purple-light);">Progresso Preciso</h3>
+      <p style="color: var(--text-secondary); font-size: 0.9rem;">
+        Controle páginas para livros, edições para HQs e episódios para séries com barras de progresso dinâmicas.
+      </p>
+    </div>
+
+    <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;">
+      <div style="font-size: 2rem; margin-bottom: 0.5rem;">⭐</div>
+      <h3 style="margin-bottom: 0.5rem; color: var(--accent);">Notas & Resenhas</h3>
+      <p style="color: var(--text-secondary); font-size: 0.9rem;">
+        Avalie de 1 a 5 estrelas e registre resenhas curtas com suas opiniões e memórias de leitura.
+      </p>
+    </div>
+
+    <div style="background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;">
+      <div style="font-size: 2rem; margin-bottom: 0.5rem;">🌐</div>
+      <h3 style="margin-bottom: 0.5rem; color: #6ee7b7;">Catálogo Integrado</h3>
+      <p style="color: var(--text-secondary); font-size: 0.9rem;">
+        Preencha dados e capas automaticamente através da API pública do Google Books.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

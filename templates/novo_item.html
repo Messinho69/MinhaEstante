@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Novo Item{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+  <div style="margin-bottom: 2rem;">
+    <a href="{{ url_for('itens.colecao') }}" class="btn btn-secondary btn-sm" style="margin-bottom: 1rem;">← Voltar para a Coleção</a>
+    <h1 style="font-size: 1.85rem; font-weight: 700;">Adicionar à Coleção</h1>
+    <p style="color: var(--text-secondary); font-size: 0.95rem;">
+      Cadastre manualmente ou utilize a busca rápida pelo Google Books
+    </p>
+  </div>
+
+  <!-- Caixa de Busca na API Externa -->
+  <div style="background-color: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem;">
+    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
+      <span style="font-size: 1.25rem;">🔍</span>
+      <h3 style="font-size: 1.1rem; font-weight: 600;">Autopreenchimento via Catálogo (Google Books)</h3>
+      <span class="badge" style="background: var(--purple); color: white;">Opcional</span>
+    </div>
+    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+      <input type="text" id="api_busca_query" class="form-control" style="flex: 1; min-width: 250px;" placeholder="Digite o título da obra ou ISBN...">
+      <button type="button" id="btn_buscar_api" class="btn btn-purple" onclick="buscarNaAPI()">Buscar na Web</button>
+    </div>
+    <div id="api_loading" style="display: none; margin-top: 1rem; color: var(--purple-light); font-size: 0.9rem;">
+      ⏳ Consultando catálogo externo...
+    </div>
+    <div id="api_resultados" style="margin-top: 1rem; display: none; max-height: 250px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem; background: var(--bg-input);">
+      <!-- Resultados inseridos via JS -->
+    </div>
+  </div>
+
+  <!-- Formulário Principal -->
+  <div style="background-color: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 2rem;">
+    <form method="POST" action="{{ url_for('itens.novo_item') }}">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+        <div class="form-group" style="grid-column: span 2;">
+          <label class="form-label" for="titulo">Título da Obra *</label>
+          <input type="text" id="titulo" name="titulo" class="form-control" placeholder="Ex: O Hobbit, Sandman, Succession" value="{{ titulo or '' }}" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="tipo">Tipo de Mídia *</label>
+          <select id="tipo" name="tipo" class="form-control" required>
+            <option value="">Selecione...</option>
+            <option value="livro" {% if tipo == 'livro' %}selected{% endif %}>📗 Livro</option>
+            <option value="HQ" {% if tipo == 'HQ' %}selected{% endif %}>📕 HQ (História em Quadrinhos / Mangá)</option>
+            <option value="série" {% if tipo == 'série' %}selected{% endif %}>📺 Série de TV</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="autor">Autor / Criador</label>
+          <input type="text" id="autor" name="autor" class="form-control" placeholder="Ex: J.R.R. Tolkien, Alan Moore" value="{{ autor or '' }}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="editora">Editora / Produtora</label>
+          <input type="text" id="editora" name="editora" class="form-control" placeholder="Ex: HarperCollins, HBO, Panini" value="{{ editora or '' }}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="ano_publicacao">Ano de Publicação / Lançamento</label>
+          <input type="number" id="ano_publicacao" name="ano_publicacao" class="form-control" placeholder="Ex: 2023" value="{{ ano_publicacao or '' }}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="total_unidades">Total de Páginas / Edições / Episódios</label>
+          <input type="number" id="total_unidades" name="total_unidades" class="form-control" placeholder="Ex: 310" min="0" value="{{ total_unidades or '' }}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="capa_url">URL da Imagem da Capa</label>
+          <input type="url" id="capa_url" name="capa_url" class="form-control" placeholder="https://..." value="{{ capa_url or '' }}">
+        </div>
+
+        <div class="form-group" style="grid-column: span 2;">
+          <label class="form-label" for="sinopse">Sinopse / Descrição</label>
+          <textarea id="sinopse" name="sinopse" class="form-control" placeholder="Breve resumo da obra...">{{ sinopse or '' }}</textarea>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 1.5rem;">
+        <a href="{{ url_for('itens.colecao') }}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary">Salvar na Minha Estante</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function buscarNaAPI() {
+  const query = document.getElementById('api_busca_query').value.trim();
+  if (!query) {
+    alert('Digite um termo para buscar.');
+    return;
+  }
+
+  const loading = document.getElementById('api_loading');
+  const resultadosDiv = document.getElementById('api_resultados');
+  loading.style.display = 'block';
+  resultadosDiv.style.display = 'none';
+  resultadosDiv.innerHTML = '';
+
+  fetch(`{{ url_for('catalogo.api_buscar_livros') }}?q=${encodeURIComponent(query)}`)
+    .then(res => res.json())
+    .then(data => {
+      loading.style.display = 'none';
+      if (data.erro) {
+        alert(data.erro);
+        return;
+      }
+      if (!data.resultados || data.resultados.length === 0) {
+        resultadosDiv.innerHTML = '<p style="padding:0.5rem;font-size:0.85rem;color:var(--text-secondary);">Nenhum resultado encontrado.</p>';
+        resultadosDiv.style.display = 'block';
+        return;
+      }
+
+      resultadosDiv.style.display = 'block';
+      data.resultados.forEach(item => {
+        const itemRow = document.createElement('div');
+        itemRow.style.padding = '0.5rem';
+        itemRow.style.borderBottom = '1px solid var(--border)';
+        itemRow.style.cursor = 'pointer';
+        itemRow.style.display = 'flex';
+        itemRow.style.gap = '0.75rem';
+        itemRow.style.alignItems = 'center';
+        itemRow.onmouseover = () => itemRow.style.backgroundColor = 'var(--bg-card)';
+        itemRow.onmouseout = () => itemRow.style.backgroundColor = 'transparent';
+
+        const thumb = item.capa_url ? `<img src="${item.capa_url}" style="width:35px;height:50px;object-fit:cover;border-radius:4px;">` : `<div style="width:35px;height:50px;background:#333;border-radius:4px;display:flex;align-items:center;justify-content:center;">📖</div>`;
+
+        itemRow.innerHTML = `
+          ${thumb}
+          <div style="flex:1;">
+            <strong style="font-size:0.9rem;">${item.titulo}</strong>
+            <div style="font-size:0.8rem;color:var(--text-secondary);">${item.autor} (${item.ano_publicacao || 'Ano n/d'})</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-primary">Usar Dados</button>
+        `;
+
+        itemRow.onclick = () => {
+          document.getElementById('titulo').value = item.titulo || '';
+          document.getElementById('autor').value = item.autor || '';
+          document.getElementById('editora').value = item.editora || '';
+          document.getElementById('sinopse').value = item.sinopse || '';
+          document.getElementById('capa_url').value = item.capa_url || '';
+          if (item.ano_publicacao) document.getElementById('ano_publicacao').value = item.ano_publicacao;
+          if (item.total_unidades) document.getElementById('total_unidades').value = item.total_unidades;
+          document.getElementById('tipo').value = 'livro';
+          resultadosDiv.style.display = 'none';
+        };
+
+        resultadosDiv.appendChild(itemRow);
+      });
+    })
+    .catch(err => {
+      loading.style.display = 'none';
+      alert('Erro de conexão ao consultar catálogo externo.');
+    });
+}
+</script>
+{% endblock %}

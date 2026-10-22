@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Minha Coleção{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+  <div>
+    <h1 style="font-size: 1.85rem; font-weight: 700;">Minha Coleção</h1>
+    <p style="color: var(--text-secondary); font-size: 0.95rem;">
+      Gerencie suas HQs, livros e séries cadastradas
+    </p>
+  </div>
+  <a href="{{ url_for('itens.novo_item') }}" class="btn btn-primary">
+    <span>+</span> Adicionar Item
+  </a>
+</div>
+
+<!-- Barra de Filtros e Pesquisa -->
+<form method="GET" action="{{ url_for('itens.colecao') }}" class="filter-bar">
+  <div style="flex: 1; min-width: 220px;">
+    <input type="text" name="busca" class="form-control" placeholder="🔍 Buscar por título..." value="{{ busca }}">
+  </div>
+
+  <div style="min-width: 140px;">
+    <select name="tipo" class="form-control">
+      <option value="">Todos os tipos</option>
+      <option value="livro" {% if tipo_filtro == 'livro' %}selected{% endif %}>📗 Livro</option>
+      <option value="HQ" {% if tipo_filtro == 'HQ' %}selected{% endif %}>📕 HQ</option>
+      <option value="série" {% if tipo_filtro == 'série' %}selected{% endif %}>📺 Série</option>
+    </select>
+  </div>
+
+  <div style="min-width: 140px;">
+    <select name="status" class="form-control">
+      <option value="">Todos os status</option>
+      <option value="quero_ler" {% if status_filtro == 'quero_ler' %}selected{% endif %}>📌 Quero ler</option>
+      <option value="lendo" {% if status_filtro == 'lendo' %}selected{% endif %}>📖 Lendo</option>
+      <option value="lido" {% if status_filtro == 'lido' %}selected{% endif %}>✅ Lido</option>
+    </select>
+  </div>
+
+  <div style="min-width: 130px;">
+    <select name="nota" class="form-control">
+      <option value="">Qualquer nota</option>
+      <option value="5" {% if nota_filtro == '5' %}selected{% endif %}>⭐⭐⭐⭐⭐ (5)</option>
+      <option value="4" {% if nota_filtro == '4' %}selected{% endif %}>⭐⭐⭐⭐ (4)</option>
+      <option value="3" {% if nota_filtro == '3' %}selected{% endif %}>⭐⭐⭐ (3)</option>
+      <option value="2" {% if nota_filtro == '2' %}selected{% endif %}>⭐⭐ (2)</option>
+      <option value="1" {% if nota_filtro == '1' %}selected{% endif %}>⭐ (1)</option>
+    </select>
+  </div>
+
+  <button type="submit" class="btn btn-purple">Filtrar</button>
+  {% if busca or tipo_filtro or status_filtro or nota_filtro %}
+    <a href="{{ url_for('itens.colecao') }}" class="btn btn-secondary">Limpar</a>
+  {% endif %}
+</form>
+
+<!-- Grid de Itens -->
+{% if itens %}
+  <div class="grid-cards">
+    {% for item in itens %}
+      <a href="{{ url_for('itens.detalhes', item_id=item.id) }}" class="item-card">
+        <div class="item-cover-wrapper">
+          {% if item.capa_url %}
+            <img src="{{ item.capa_url }}" alt="Capa de {{ item.titulo }}" class="item-cover-img" loading="lazy">
+          {% else %}
+            <div class="item-cover-placeholder">
+              {% if item.tipo == 'livro' %}📗{% elif item.tipo == 'HQ' %}📕{% else %}📺{% endif %}
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="item-card-body">
+          <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+            <span class="badge badge-{{ item.tipo }}">{{ item.tipo }}</span>
+            {% if item.registro %}
+              <span class="badge badge-{{ item.registro.status }}">{{ item.registro.status.replace('_', ' ') }}</span>
+            {% endif %}
+          </div>
+
+          <h3 class="item-card-title" title="{{ item.titulo }}">{{ item.titulo }}</h3>
+          <p class="item-card-author">{{ item.autor or 'Autor desconhecido' }}</p>
+
+          {% if item.registro and item.registro.nota %}
+            <div class="stars-display">
+              {% for i in range(item.registro.nota) %}★{% endfor %}{% for i in range(5 - item.registro.nota) %}<span style="color:var(--border);">★</span>{% endfor %}
+            </div>
+          {% endif %}
+
+          {% if item.registro and item.total_unidades and item.total_unidades > 0 %}
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill" style="width: {{ item.registro.calcular_porcentagem() }}%;"></div>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-secondary);">
+              <span>{{ item.registro.calcular_porcentagem() }}%</span>
+              <span>{{ item.registro.progresso_atual }}/{{ item.total_unidades }}</span>
+            </div>
+          {% endif %}
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <div style="text-align: center; padding: 4rem 1rem; background: var(--bg-card); border-radius: 12px; border: 1px dashed var(--border); margin-top: 2rem;">
+    <div style="font-size: 3rem; margin-bottom: 1rem;">📦</div>
+    <h3 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem;">Nenhum item encontrado</h3>
+    <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+      {% if busca or tipo_filtro or status_filtro or nota_filtro %}
+        Nenhum item corresponde aos filtros selecionados. Tente ajustar a busca.
+      {% else %}
+        Sua estante ainda está vazia. Que tal cadastrar seu primeiro livro, HQ ou série?
+      {% endif %}
+    </p>
+    <a href="{{ url_for('itens.novo_item') }}" class="btn btn-primary">+ Cadastrar Item</a>
+  </div>
+{% endif %}
+{% endblock %}
