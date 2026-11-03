@@ -16,6 +16,8 @@ services:
         generateValue: true
       - key: DATABASE_URL
         value: sqlite:////var/data/minha_estante.db
+      - key: GOOGLE_BOOKS_API_KEY
+        sync: false
     disk:
       name: sqlite-disk
       mountPath: /var/data

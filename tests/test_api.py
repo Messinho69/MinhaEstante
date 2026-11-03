@@ -76,3 +76,25 @@ def test_ct32_api_indisponivel_ou_timeout(auth_client, monkeypatch):
     assert resposta.status_code == 502
     dados = resposta.get_json()
     assert 'Não foi possível conectar à API' in dados['erro']
+
+
+def test_api_google_books_429_retorna_limite_de_requisicoes(auth_client, monkeypatch):
+    """429 do Google deve chegar ao frontend como limite de requisições."""
+    class Resposta429Mock:
+        status_code = 429
+        headers = {'Retry-After': '60'}
+
+        def json(self):
+            return {
+                'error': {
+                    'message': 'Quota exceeded',
+                    'errors': [{'reason': 'rateLimitExceeded'}]
+                }
+            }
+
+    monkeypatch.setattr(requests, 'get', lambda *args, **kwargs: Resposta429Mock())
+
+    resposta = auth_client.get('/api/buscar-livros?q=teste_429_unico')
+    assert resposta.status_code == 429
+    assert 'limitando as pesquisas' in resposta.get_json()['erro']
+    assert resposta.headers.get('Retry-After') == '60'

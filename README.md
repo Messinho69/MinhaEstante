@@ -25,6 +25,12 @@ python app.py
 ```
 Acesse no seu navegador: `http://localhost:5000`
 
+### Configurar a busca do Google Books no Render
+
+No painel do Render, abra o serviço **minha-estante** → **Environment** e adicione a variável `GOOGLE_BOOKS_API_KEY` com uma chave criada no Google Cloud, com a **Books API** habilitada. A chave é opcional para executar o projeto, mas é recomendada para que as chamadas usem a cota do seu próprio projeto em vez de depender de chamadas sem chave. Não coloque a chave no código nem publique-a no GitHub.
+
+A busca agora mantém resultados por 15 minutos em cache, identifica as chamadas por usuário com `quotaUser`, impede cliques simultâneos na interface e mostra mensagens específicas quando o Google retorna HTTP 429. O cache em memória é local a cada worker do Gunicorn; ele reduz chamadas repetidas, mas não substitui a cota configurada no Google Cloud.
+
 ---
 
 ## 🧪 Como Executar os Testes Automatizados (Pytest)

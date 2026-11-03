@@ -101,14 +101,20 @@ function buscarNaAPI() {
 
   const loading = document.getElementById('api_loading');
   const resultadosDiv = document.getElementById('api_resultados');
+  const botao = document.getElementById('btn_buscar_api');
   loading.style.display = 'block';
   resultadosDiv.style.display = 'none';
   resultadosDiv.innerHTML = '';
+  botao.disabled = true;
+  botao.textContent = 'Buscando...';
 
   fetch(`{{ url_for('catalogo.api_buscar_livros') }}?q=${encodeURIComponent(query)}`)
-    .then(res => res.json())
+    .then(async res => {
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.erro || `Erro HTTP ${res.status}`);
+      return data;
+    })
     .then(data => {
-      loading.style.display = 'none';
       if (data.erro) {
         alert(data.erro);
         return;
@@ -158,8 +164,12 @@ function buscarNaAPI() {
       });
     })
     .catch(err => {
+      alert(err.message || 'Erro de conexão ao consultar catálogo externo.');
+    })
+    .finally(() => {
       loading.style.display = 'none';
-      alert('Erro de conexão ao consultar catálogo externo.');
+      botao.disabled = false;
+      botao.textContent = 'Buscar na Web';
     });
 }
 </script>
