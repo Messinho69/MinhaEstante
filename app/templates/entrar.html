@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<section class="caixa caixa-estreita">
+  <div class="centro">
+    <h1>Acesse sua conta</h1>
+    <p class="subtitulo">Entre para gerenciar sua estante</p>
+  </div>
+  {% if erro %}<p class="aviso aviso-erro" role="alert">{{ erro }}</p>{% endif %}
+  <form method="post" class="formulario">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label class="campo">E-mail
+      <input type="email" name="email" value="{{ email }}" required autocomplete="email" autofocus>
+    </label>
+    <label class="campo">Senha
+      <input type="password" name="senha" required autocomplete="current-password">
+    </label>
+    <button type="submit" class="btn btn-primario btn-bloco">Entrar</button>
+  </form>
+  <p class="rodape-caixa">Ainda não tem conta? <a href="{{ url_for('auth.cadastro') }}">Criar conta</a></p>
+</section>
+{% endblock %}

@@ -1,82 +1,103 @@
-# -*- coding: utf-8 -*-
-"""
-Testes automatizados do módulo de Autenticação (RF01, RNF01).
-Casos de Teste: CT01 a CT06.
-"""
-from models.usuario import Usuario
+"""RF01 e RNF01: cadastro, login, logout e proteção CSRF."""
+from tests.base import BaseTeste
 
 
-def test_ct01_cadastro_valido(client, app):
-    """CT01: Cadastro de usuário com dados válidos e integridade do hash."""
-    resposta = client.post('/cadastro', data={
-        'nome': 'Peter Parker',
-        'email': 'peter@dailybugle.com',
-        'senha': 'comgrandespoderes',
-        'confirmar_senha': 'comgrandespoderes'
-    }, follow_redirects=True)
+class TestCadastro(BaseTeste):
+    def test_cadastro_valido_cria_conta_e_redireciona_para_login(self):
+        r = self.cadastrar()
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(r.headers["Location"].endswith("/entrar"))
+        self.assertEqual(len(self.consulta("SELECT * FROM usuario")), 1)
 
-    assert resposta.status_code == 200
-    assert b'Cadastro realizado com sucesso' in resposta.data
+    def test_senha_nao_e_salva_em_texto_puro(self):
+        self.cadastrar(senha="senha1234")
+        senha_hash = self.consulta("SELECT senha_hash FROM usuario")[0]["senha_hash"]
+        self.assertNotIn("senha1234", senha_hash)
+        self.assertGreater(len(senha_hash), 30)
 
-    with app.app_context():
-        usuario = Usuario.query.filter_by(email='peter@dailybugle.com').first()
-        assert usuario is not None
-        assert usuario.nome == 'Peter Parker'
-        # RNF01: Senha nunca deve ser armazenada em texto puro
-        assert usuario.senha_hash != 'comgrandespoderes'
-        assert usuario.verificar_senha('comgrandespoderes') is True
+    def test_senha_curta_e_recusada(self):
+        r = self.cadastrar(senha="1234567")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("pelo menos 8 caracteres", r.get_data(as_text=True))
+        self.assertEqual(self.consulta("SELECT * FROM usuario"), [])
 
+    def test_senha_com_oito_caracteres_e_aceita(self):
+        self.assertEqual(self.cadastrar(senha="12345678").status_code, 302)
 
-def test_ct02_cadastro_email_duplicado(client, usuario_teste):
-    """CT02: Tentativa de cadastro com e-mail já existente no sistema."""
-    resposta = client.post('/cadastro', data={
-        'nome': 'Outro Usuário',
-        'email': 'leitor@teste.com',
-        'senha': 'senha123456',
-        'confirmar_senha': 'senha123456'
-    }, follow_redirects=True)
+    def test_email_invalido_e_recusado(self):
+        r = self.cadastrar(email="isso-nao-e-email")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("e-mail válido", r.get_data(as_text=True))
 
-    assert resposta.status_code == 200
-    assert 'Este e-mail já está cadastrado'.encode('utf-8') in resposta.data
+    def test_nome_vazio_e_recusado(self):
+        r = self.cadastrar(nome="   ")
+        self.assertEqual(r.status_code, 400)
 
-
-def test_ct03_cadastro_senha_curta(client):
-    """CT03: Tentativa de cadastro com senha menor que 8 caracteres."""
-    resposta = client.post('/cadastro', data={
-        'nome': 'Tony Stark',
-        'email': 'tony@stark.com',
-        'senha': '12345',
-        'confirmar_senha': '12345'
-    }, follow_redirects=True)
-
-    assert resposta.status_code == 200
-    assert 'A senha deve ter no mínimo 8 caracteres'.encode('utf-8') in resposta.data
+    def test_email_repetido_e_recusado_sem_diferenciar_maiusculas(self):
+        self.cadastrar(email="ana@exemplo.com")
+        r = self.cadastrar(nome="Outra", email="ANA@Exemplo.com")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("já está cadastrado", r.get_data(as_text=True))
+        self.assertEqual(len(self.consulta("SELECT * FROM usuario")), 1)
 
 
-def test_ct04_login_valido(client, usuario_teste):
-    """CT04: Login com credenciais válidas."""
-    resposta = client.post('/login', data={
-        'email': 'leitor@teste.com',
-        'senha': 'senha1234'
-    }, follow_redirects=True)
+class TestLogin(BaseTeste):
+    def setUp(self):
+        super().setUp()
+        self.cadastrar()
 
-    assert resposta.status_code == 200
-    assert 'Minha Coleção'.encode('utf-8') in resposta.data
+    def test_login_correto_abre_a_area_do_usuario(self):
+        r = self.entrar()
+        self.assertEqual(r.status_code, 302)
+        pagina = self.client.get("/", follow_redirects=True)
+        self.assertEqual(pagina.status_code, 200)
+        texto = pagina.get_data(as_text=True)
+        self.assertIn("Meu acervo", texto)
+        self.assertIn("Ana", texto)
+
+    def test_senha_errada_mostra_erro_generico(self):
+        r = self.entrar(senha="errada1234")
+        self.assertEqual(r.status_code, 401)
+        self.assertIn("E-mail ou senha incorretos.", r.get_data(as_text=True))
+
+    def test_email_inexistente_mostra_a_mesma_mensagem(self):
+        r = self.entrar(email="ninguem@exemplo.com")
+        self.assertEqual(r.status_code, 401)
+        self.assertIn("E-mail ou senha incorretos.", r.get_data(as_text=True))
+
+    def test_visitante_ve_a_pagina_de_apresentacao(self):
+        r = self.client.get("/")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("Começar gratuitamente", r.get_data(as_text=True))
+
+    def test_pagina_restrita_sem_login_redireciona_para_entrar(self):
+        r = self.client.get("/acervo")
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(r.headers["Location"].endswith("/entrar"))
+
+    def test_logout_encerra_a_sessao(self):
+        self.entrar()
+        self.post("/sair")
+        r = self.client.get("/acervo")
+        self.assertEqual(r.status_code, 302)
 
 
-def test_ct05_login_invalido(client, usuario_teste):
-    """CT05: Login com senha incorreta (mensagem neutra sem vazamento de dados)."""
-    resposta = client.post('/login', data={
-        'email': 'leitor@teste.com',
-        'senha': 'senha_errada'
-    }, follow_redirects=True)
+class TestSeguranca(BaseTeste):
+    def test_post_sem_token_csrf_e_recusado(self):
+        r = self.client.post("/cadastro", data={"nome": "A", "email": "a@b.co", "senha": "12345678"})
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(self.consulta("SELECT * FROM usuario"), [])
 
-    assert resposta.status_code == 200
-    assert 'E-mail ou senha inválidos'.encode('utf-8') in resposta.data
+    def test_post_com_token_errado_e_recusado(self):
+        with self.client.session_transaction() as s:
+            s["_csrf"] = "certo"
+        r = self.client.post(
+            "/cadastro", data={"_csrf": "errado", "nome": "A", "email": "a@b.co", "senha": "12345678"}
+        )
+        self.assertEqual(r.status_code, 400)
 
-
-def test_ct06_logout(auth_client):
-    """CT06: Encerramento de sessão do usuário."""
-    resposta = auth_client.get('/logout', follow_redirects=True)
-    assert resposta.status_code == 200
-    assert 'Você saiu da sua conta'.encode('utf-8') in resposta.data
+    def test_cabecalhos_de_seguranca_presentes(self):
+        r = self.client.get("/entrar")
+        self.assertEqual(r.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(r.headers["X-Frame-Options"], "DENY")
+        self.assertIn("default-src 'self'", r.headers["Content-Security-Policy"])

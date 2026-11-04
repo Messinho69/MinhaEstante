@@ -1,261 +1,147 @@
-# -*- coding: utf-8 -*-
-"""
-Testes automatizados do CRUD de itens, status, progresso e avaliação (RF02 a RF05).
-Casos de Teste: CT07 a CT22.
-"""
-from models.item import Item, RegistroLeitura
-from models.usuario import Usuario
-from models import db
+"""RF02 e RF03: cadastro, edição e exclusão de itens; status; isolamento entre usuários."""
+from tests.base import BaseTeste
 
 
-def test_ct07_cadastrar_item_valido(auth_client, app, usuario_teste):
-    """CT07: Cadastro de um livro com criação automática de registro de leitura."""
-    resposta = auth_client.post('/item/novo', data={
-        'titulo': 'O Senhor dos Anéis',
-        'tipo': 'livro',
-        'autor': 'J.R.R. Tolkien',
-        'editora': 'HarperCollins',
-        'ano_publicacao': '1954',
-        'total_unidades': '1200',
-        'sinopse': 'Uma grande jornada na Terra-média'
-    }, follow_redirects=True)
+class TestCadastroDeItens(BaseTeste):
+    def setUp(self):
+        super().setUp()
+        self.logar()
 
-    assert resposta.status_code == 200
-    assert 'adicionado à sua coleção'.encode('utf-8') in resposta.data
+    def test_item_valido_e_salvo_com_status_inicial_quero_ler(self):
+        item_id = self.criar_item(titulo="Watchmen", tipo="HQ", autor="Alan Moore", total="12")
+        linha = self.consulta("SELECT * FROM item WHERE id = ?", (item_id,))[0]
+        self.assertEqual(linha["titulo"], "Watchmen")
+        self.assertEqual(linha["tipo"], "HQ")
+        self.assertEqual(linha["status"], "quero ler")
+        self.assertEqual(linha["total"], 12)
+        self.assertEqual(linha["progresso"], 0)
 
-    with app.app_context():
-        item = Item.query.filter_by(titulo='O Senhor dos Anéis', usuario_id=usuario_teste).first()
-        assert item is not None
-        assert item.tipo == 'livro'
-        assert item.registro is not None
-        assert item.registro.status == 'quero_ler'
-        assert item.registro.progresso_atual == 0
+    def test_item_salvo_aparece_na_listagem(self):
+        self.criar_item(titulo="Sandman")
+        pagina = self.client.get("/acervo").get_data(as_text=True)
+        self.assertIn("Sandman", pagina)
 
+    def test_titulo_obrigatorio(self):
+        r = self.post("/itens/novo", {"titulo": "  ", "tipo": "livro"})
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("Informe o título", r.get_data(as_text=True))
+        self.assertEqual(self.consulta("SELECT * FROM item"), [])
 
-def test_ct08_cadastrar_item_sem_titulo(auth_client):
-    """CT08: Falha ao cadastrar item sem o campo obrigatório de título."""
-    resposta = auth_client.post('/item/novo', data={
-        'titulo': '',
-        'tipo': 'HQ'
-    }, follow_redirects=True)
+    def test_tipo_obrigatorio_e_restrito(self):
+        r = self.post("/itens/novo", {"titulo": "X", "tipo": "filme"})
+        self.assertEqual(r.status_code, 400)
+        r = self.post("/itens/novo", {"titulo": "X"})
+        self.assertEqual(r.status_code, 400)
 
-    assert resposta.status_code == 200
-    assert 'O título é obrigatório'.encode('utf-8') in resposta.data
+    def test_total_deve_ser_inteiro_positivo(self):
+        for ruim in ("0", "-3", "abc", "2.5"):
+            r = self.post("/itens/novo", {"titulo": "X", "tipo": "livro", "total": ruim})
+            self.assertEqual(r.status_code, 400, ruim)
 
+    def test_capa_precisa_ser_https(self):
+        r = self.post("/itens/novo", {"titulo": "X", "tipo": "livro", "capa_url": "javascript:alert(1)"})
+        self.assertEqual(r.status_code, 400)
+        r = self.post("/itens/novo", {"titulo": "X", "tipo": "livro", "capa_url": "http://x.com/a.jpg"})
+        self.assertEqual(r.status_code, 400)
+        r = self.post("/itens/novo", {"titulo": "X", "tipo": "livro", "capa_url": "https://x.com/a.jpg"})
+        self.assertEqual(r.status_code, 302)
 
-def test_ct09_cadastrar_item_tipo_invalido(auth_client):
-    """CT09: Falha ao cadastrar item com tipo não permitido."""
-    resposta = auth_client.post('/item/novo', data={
-        'titulo': 'Item Inválido',
-        'tipo': 'podcast'
-    }, follow_redirects=True)
+    def test_titulo_com_html_e_escapado_na_pagina(self):
+        item_id = self.criar_item(titulo="<script>alert(1)</script>")
+        for url in ("/acervo", f"/itens/{item_id}"):
+            texto = self.client.get(url).get_data(as_text=True)
+            self.assertNotIn("<script>alert(1)</script>", texto)
+            self.assertIn("&lt;script&gt;", texto)
 
-    assert resposta.status_code == 200
-    assert 'Tipo inválido'.encode('utf-8') in resposta.data
-
-
-def test_ct10_editar_item(auth_client, app, usuario_teste):
-    """CT10: Edição bem-sucedida dos dados de um item."""
-    with app.app_context():
-        item = Item(usuario_id=usuario_teste, titulo='Watchmen V1', tipo='HQ')
-        db.session.add(item)
-        db.session.commit()
-        item_id = item.id
-
-    resposta = auth_client.post(f'/item/{item_id}/editar', data={
-        'titulo': 'Watchmen — Edição Definitiva',
-        'tipo': 'HQ',
-        'autor': 'Alan Moore',
-        'ano_publicacao': '1986'
-    }, follow_redirects=True)
-
-    assert resposta.status_code == 200
-    with app.app_context():
-        item_atualizado = Item.query.get(item_id)
-        assert item_atualizado.titulo == 'Watchmen — Edição Definitiva'
-        assert item_atualizado.autor == 'Alan Moore'
+    def test_acervo_vazio_mostra_mensagem(self):
+        self.assertIn("acervo está vazio", self.client.get("/acervo").get_data(as_text=True))
 
 
-def test_ct11_excluir_item(auth_client, app, usuario_teste):
-    """CT11: Exclusão de item com remoção em cascata do registro."""
-    with app.app_context():
-        item = Item(usuario_id=usuario_teste, titulo='Item Para Excluir', tipo='HQ')
-        db.session.add(item)
-        db.session.flush()
-        reg = RegistroLeitura(item_id=item.id)
-        db.session.add(reg)
-        db.session.commit()
-        item_id = item.id
+class TestEdicaoEExclusao(BaseTeste):
+    def setUp(self):
+        super().setUp()
+        self.logar()
+        self.item_id = self.criar_item(titulo="Antigo", tipo="livro", total="100")
 
-    resposta = auth_client.post(f'/item/{item_id}/excluir', follow_redirects=True)
-    assert resposta.status_code == 200
+    def test_editar_atualiza_os_dados(self):
+        r = self.post(
+            f"/itens/{self.item_id}/editar",
+            {"titulo": "Novo título", "tipo": "HQ", "autor": "Fulano", "total": "50"},
+        )
+        self.assertEqual(r.status_code, 302)
+        linha = self.consulta("SELECT * FROM item WHERE id = ?", (self.item_id,))[0]
+        self.assertEqual((linha["titulo"], linha["tipo"], linha["autor"], linha["total"]),
+                         ("Novo título", "HQ", "Fulano", 50))
 
-    with app.app_context():
-        assert Item.query.get(item_id) is None
-        assert RegistroLeitura.query.filter_by(item_id=item_id).first() is None
+    def test_editar_com_dado_invalido_nao_altera(self):
+        self.post(f"/itens/{self.item_id}/editar", {"titulo": "", "tipo": "livro"})
+        linha = self.consulta("SELECT titulo FROM item WHERE id = ?", (self.item_id,))[0]
+        self.assertEqual(linha["titulo"], "Antigo")
 
+    def test_excluir_pede_confirmacao_antes_de_remover(self):
+        r = self.client.get(f"/itens/{self.item_id}/excluir")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("Tem certeza", r.get_data(as_text=True))
+        self.assertEqual(len(self.consulta("SELECT * FROM item")), 1)
 
-def test_ct12_isolamento_de_usuario(client, app):
-    """CT12: Garantir que um usuário não consiga ver ou editar itens de outro."""
-    with app.app_context():
-        u1 = Usuario(nome='User 1', email='u1@teste.com')
-        u1.definir_senha('senha1234')
-        u2 = Usuario(nome='User 2', email='u2@teste.com')
-        u2.definir_senha('senha1234')
-        db.session.add_all([u1, u2])
-        db.session.flush()
-
-        item_u1 = Item(usuario_id=u1.id, titulo='Secreto do U1', tipo='livro')
-        db.session.add(item_u1)
-        db.session.commit()
-        item_id = item_u1.id
-
-    # Faz login como User 2
-    client.post('/login', data={'email': 'u2@teste.com', 'senha': 'senha1234'})
-
-    # Tenta acessar item do User 1 (deve retornar 404)
-    resp = client.get(f'/item/{item_id}')
-    assert resp.status_code == 404
+    def test_excluir_remove_o_item(self):
+        r = self.post(f"/itens/{self.item_id}/excluir")
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(self.consulta("SELECT * FROM item"), [])
 
 
-def test_ct13_alterar_status_para_lendo(auth_client, app, usuario_teste):
-    """CT13: Ao mudar status para 'lendo', registra data_inicio automaticamente."""
-    with app.app_context():
-        item = Item(usuario_id=usuario_teste, titulo='Duna', tipo='livro')
-        db.session.add(item)
-        db.session.flush()
-        reg = RegistroLeitura(item_id=item.id, status='quero_ler')
-        db.session.add(reg)
-        db.session.commit()
-        item_id = item.id
+class TestStatus(BaseTeste):
+    def setUp(self):
+        super().setUp()
+        self.logar()
+        self.item_id = self.criar_item(titulo="Saga", total="20")
 
-    resposta = auth_client.post(f'/item/{item_id}/status', data={'status': 'lendo'}, follow_redirects=True)
-    assert resposta.status_code == 200
+    def status_do_item(self):
+        return self.consulta("SELECT status FROM item WHERE id = ?", (self.item_id,))[0]["status"]
 
-    with app.app_context():
-        item = Item.query.get(item_id)
-        assert item.registro.status == 'lendo'
-        assert item.registro.data_inicio is not None
+    def test_alterar_status_e_refletido(self):
+        for novo in ("lendo", "lido", "quero ler"):
+            self.post(f"/itens/{self.item_id}/status", {"status": novo})
+            self.assertEqual(self.status_do_item(), novo)
 
+    def test_status_invalido_e_recusado(self):
+        r = self.post(f"/itens/{self.item_id}/status", {"status": "abandonado"})
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(self.status_do_item(), "quero ler")
 
-def test_ct14_alterar_status_para_lido(auth_client, app, usuario_teste):
-    """CT14: Ao marcar como 'lido', preenche data_conclusao e zera restante (100%)."""
-    with app.app_context():
-        item = Item(usuario_id=usuario_teste, titulo='Sandman', tipo='HQ', total_unidades=75)
-        db.session.add(item)
-        db.session.flush()
-        reg = RegistroLeitura(item_id=item.id, status='lendo', progresso_atual=10)
-        db.session.add(reg)
-        db.session.commit()
-        item_id = item.id
-
-    auth_client.post(f'/item/{item_id}/status', data={'status': 'lido'}, follow_redirects=True)
-
-    with app.app_context():
-        item = Item.query.get(item_id)
-        assert item.registro.status == 'lido'
-        assert item.registro.data_conclusao is not None
-        assert item.registro.progresso_atual == 75
+    def test_marcar_como_lido_completa_o_progresso(self):
+        self.post(f"/itens/{self.item_id}/status", {"status": "lido"})
+        linha = self.consulta("SELECT progresso, total FROM item WHERE id = ?", (self.item_id,))[0]
+        self.assertEqual(linha["progresso"], linha["total"])
 
 
-def test_ct15_atualizar_progresso_valido(auth_client, app, usuario_teste):
-    """CT15: Atualização de progresso numérico dentro dos limites."""
-    with app.app_context():
-        item = Item(usuario_id=usuario_teste, titulo='Breaking Bad', tipo='série', total_unidades=62)
-        db.session.add(item)
-        db.session.flush()
-        reg = RegistroLeitura(item_id=item.id, status='lendo', progresso_atual=10)
-        db.session.add(reg)
-        db.session.commit()
-        item_id = item.id
+class TestIsolamentoEntreUsuarios(BaseTeste):
+    def setUp(self):
+        super().setUp()
+        self.ana = self.novo_cliente_logado("Ana", "ana@exemplo.com")
+        self.bia = self.novo_cliente_logado("Bia", "bia@exemplo.com")
+        self.item_da_ana = self.criar_item(client=self.ana, titulo="Segredo da Ana")
 
-    auth_client.post(f'/item/{item_id}/progresso', data={'progresso': '35'}, follow_redirects=True)
+    def test_outro_usuario_recebe_acesso_negado_ao_abrir_item(self):
+        self.assertEqual(self.bia.get(f"/itens/{self.item_da_ana}").status_code, 403)
 
-    with app.app_context():
-        item = Item.query.get(item_id)
-        assert item.registro.progresso_atual == 35
-        assert item.registro.calcular_porcentagem() == 56
+    def test_outro_usuario_nao_consegue_alterar_nem_excluir(self):
+        self.assertEqual(self.post(f"/itens/{self.item_da_ana}/status", {"status": "lido"}, self.bia).status_code, 403)
+        self.assertEqual(self.post(f"/itens/{self.item_da_ana}/editar", {"titulo": "X", "tipo": "HQ"}, self.bia).status_code, 403)
+        self.assertEqual(self.post(f"/itens/{self.item_da_ana}/excluir", None, self.bia).status_code, 403)
+        linha = self.consulta("SELECT titulo, status FROM item WHERE id = ?", (self.item_da_ana,))[0]
+        self.assertEqual((linha["titulo"], linha["status"]), ("Segredo da Ana", "quero ler"))
 
+    def test_acervo_mostra_apenas_itens_do_proprio_usuario(self):
+        self.assertNotIn("Segredo da Ana", self.bia.get("/acervo").get_data(as_text=True))
+        self.assertIn("Segredo da Ana", self.ana.get("/acervo").get_data(as_text=True))
 
-def test_ct16_progresso_acima_do_total(auth_client, app, usuario_teste):
-    """CT16: Rejeição de progresso superior ao total configurado da obra."""
-    with app.app_context():
-        item = Item(usuario_id=usuario_teste, titulo='Livro Curto', tipo='livro', total_unidades=100)
-        db.session.add(item)
-        db.session.flush()
-        reg = RegistroLeitura(item_id=item.id, status='lendo', progresso_atual=50)
-        db.session.add(reg)
-        db.session.commit()
-        item_id = item.id
+    def test_item_inexistente_retorna_404(self):
+        self.assertEqual(self.ana.get("/itens/99999").status_code, 404)
 
-    resposta = auth_client.post(f'/item/{item_id}/progresso', data={'progresso': '150'}, follow_redirects=True)
-    assert 'não pode ser maior que o total'.encode('utf-8') in resposta.data
-
-
-def test_ct17_progresso_negativo(auth_client, app, usuario_teste):
-    """CT17: Rejeição de progresso com valor negativo."""
-    with app.app_context():
-        item = Item(usuario_id=usuario_teste, titulo='HQ X', tipo='HQ')
-        db.session.add(item)
-        db.session.flush()
-        reg = RegistroLeitura(item_id=item.id, status='lendo', progresso_atual=5)
-        db.session.add(reg)
-        db.session.commit()
-        item_id = item.id
-
-    resposta = auth_client.post(f'/item/{item_id}/progresso', data={'progresso': '-3'}, follow_redirects=True)
-    assert 'não pode ser negativo'.encode('utf-8') in resposta.data
-
-
-def test_ct18_avaliacao_nota_e_resenha_validas(auth_client, app, usuario_teste):
-    """CT18: Registro de avaliação com nota de 1 a 5 e resenha curta."""
-    with app.app_context():
-        item = Item(usuario_id=usuario_teste, titulo='1984', tipo='livro')
-        db.session.add(item)
-        db.session.flush()
-        reg = RegistroLeitura(item_id=item.id, status='lido')
-        db.session.add(reg)
-        db.session.commit()
-        item_id = item.id
-
-    resposta = auth_client.post(f'/item/{item_id}/avaliar', data={
-        'nota': '5',
-        'resenha': 'Excelente romance distópico sobre vigilância estatal.'
-    }, follow_redirects=True)
-
-    assert resposta.status_code == 200
-    with app.app_context():
-        item = Item.query.get(item_id)
-        assert item.registro.nota == 5
-        assert 'distópico' in item.registro.resenha
-
-
-def test_ct19_avaliacao_nota_invalida(auth_client, app, usuario_teste):
-    """CT19: Rejeição de nota fora do intervalo de 1 a 5."""
-    with app.app_context():
-        item = Item(usuario_id=usuario_teste, titulo='HQ Y', tipo='HQ')
-        db.session.add(item)
-        db.session.flush()
-        reg = RegistroLeitura(item_id=item.id)
-        db.session.add(reg)
-        db.session.commit()
-        item_id = item.id
-
-    resposta = auth_client.post(f'/item/{item_id}/avaliar', data={'nota': '7'}, follow_redirects=True)
-    assert 'deve estar entre 1 e 5'.encode('utf-8') in resposta.data
-
-
-def test_ct20_avaliacao_resenha_muito_longa(auth_client, app, usuario_teste):
-    """CT20: Rejeição de resenha que ultrapassa o limite de 500 caracteres."""
-    with app.app_context():
-        item = Item(usuario_id=usuario_teste, titulo='HQ Z', tipo='HQ')
-        db.session.add(item)
-        db.session.flush()
-        reg = RegistroLeitura(item_id=item.id)
-        db.session.add(reg)
-        db.session.commit()
-        item_id = item.id
-
-    texto_longo = 'A' * 501
-    resposta = auth_client.post(f'/item/{item_id}/avaliar', data={'nota': '4', 'resenha': texto_longo}, follow_redirects=True)
-    assert 'não pode ultrapassar 500 caracteres'.encode('utf-8') in resposta.data
+    def test_paginas_de_itens_exigem_login(self):
+        anonimo = self.app.test_client()
+        for url in ("/acervo", "/itens/novo", f"/itens/{self.item_da_ana}"):
+            r = anonimo.get(url)
+            self.assertEqual(r.status_code, 302, url)
+            self.assertTrue(r.headers["Location"].endswith("/entrar"), url)

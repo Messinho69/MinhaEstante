@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "_macros.html" import capa, etiquetas, campos_item, estrelas, barra %}
+{% block titulo %}{{ item['titulo'] }}{% endblock %}
+{% block conteudo %}
+<section class="caixa detalhe">
+  {{ capa(item, grande=True) }}
+  <div class="detalhe-texto">
+    <h1>{{ item['titulo'] }}</h1>
+    {% if item['autor'] %}<p class="meta">{{ item['autor'] }}</p>{% endif %}
+    {{ etiquetas(item) }}
+    {{ estrelas(item) }}
+    {% if item['sinopse'] %}<p class="sinopse">{{ item['sinopse'] }}</p>{% endif %}
+  </div>
+</section>
+
+<div class="painel">
+  <section class="caixa">
+    <h2>Status</h2>
+    <form method="post" action="{{ url_for('itens.definir_status', item_id=item['id']) }}" class="botoes-status">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      {% for s in status_opcoes %}
+        <button type="submit" name="status" value="{{ s }}" class="btn" aria-pressed="{{ 'true' if item['status'] == s else 'false' }}">{{ s|capitalize }}</button>
+      {% endfor %}
+    </form>
+  </section>
+
+  <section class="caixa">
+    <h2>Progresso</h2>
+    {% if item['total'] %}
+      {{ barra(item, detalhe=True) }}
+      <p class="meta">{{ progresso_texto(item) }} ({{ progresso_percentual(item) }}%)</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('itens.registrar_progresso', item_id=item['id']) }}" class="linha-inline">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label class="campo">Posição atual {% if item['total'] %}<span class="dica">(de {{ item['total'] }})</span>{% endif %}
+        <input type="number" name="progresso" value="{{ item['progresso'] }}" min="0" max="{{ item['total'] or 100000 }}" required>
+      </label>
+      <button type="submit" class="btn">Salvar</button>
+    </form>
+  </section>
+
+  <section class="caixa">
+    <h2>Nota e resenha</h2>
+    <form method="post" action="{{ url_for('itens.avaliar', item_id=item['id']) }}" class="formulario">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label class="campo">Nota <span class="dica">(1 a 5, opcional)</span>
+        <input type="number" name="nota" value="{{ item['nota'] or '' }}" min="1" max="5">
+      </label>
+      <label class="campo">Resenha <span class="dica">(até 500 caracteres)</span>
+        <textarea name="resenha" maxlength="500">{{ item['resenha'] or '' }}</textarea>
+      </label>
+      <div><button type="submit" class="btn">Salvar avaliação</button></div>
+    </form>
+  </section>
+
+  <section class="caixa">
+    <h2>Listas</h2>
+    {% if em_listas %}
+      {% for l in em_listas %}
+        <div class="item-da-lista">
+          <a href="{{ url_for('listas.index', id=l['id']) }}">{{ l['nome'] }}</a>
+          <form method="post" class="form-inline" action="{{ url_for('listas.remover_item', lista_id=l['id'], item_id=item['id']) }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input type="hidden" name="voltar" value="item">
+            <button type="submit" class="btn btn-pequeno">Remover</button>
+          </form>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="meta">Este item não está em nenhuma lista.</p>
+    {% endif %}
+    {% if outras_listas %}
+      <form method="post" class="linha-inline" action="{{ url_for('listas.adicionar_item') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="item_id" value="{{ item['id'] }}">
+        <input type="hidden" name="voltar" value="item">
+        <label class="campo">Adicionar à lista
+          <select name="lista_id">
+            {% for l in outras_listas %}<option value="{{ l['id'] }}">{{ l['nome'] }}</option>{% endfor %}
+          </select>
+        </label>
+        <button type="submit" class="btn">Adicionar</button>
+      </form>
+    {% elif not em_listas %}
+      <p class="meta"><a href="{{ url_for('listas.index') }}">Crie uma lista</a> para organizar seus itens.</p>
+    {% endif %}
+  </section>
+
+  <section class="caixa">
+    <h2>Dados do item</h2>
+    <details>
+      <summary>Editar dados</summary>
+      <form method="post" action="{{ url_for('itens.editar', item_id=item['id']) }}" class="formulario">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        {{ campos_item(item) }}
+        <div><button type="submit" class="btn btn-primario">Salvar alterações</button></div>
+      </form>
+    </details>
+    <p><a class="btn btn-perigo" href="{{ url_for('itens.excluir', item_id=item['id']) }}">Excluir item</a></p>
+  </section>
+</div>
+{% endblock %}

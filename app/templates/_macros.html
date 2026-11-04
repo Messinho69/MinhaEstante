@@ -1,0 +1,58 @@
+{% set ICONES = {'HQ': '📕', 'livro': '📗', 'série': '📺'} %}
+{% set SLUGS = {'HQ': 'hq', 'livro': 'livro', 'série': 'serie'} %}
+
+{% macro capa(item, grande=False) -%}
+  {% if item['capa_url'] -%}
+    <img class="capa{% if grande %} capa-grande{% endif %}" src="{{ item['capa_url'] }}" alt="Capa de {{ item['titulo'] }}" loading="lazy" referrerpolicy="no-referrer">
+  {%- else -%}
+    <div class="capa capa-vazia{% if grande %} capa-grande{% endif %}" aria-hidden="true">{{ ICONES.get(item['tipo'], '📚') }}</div>
+  {%- endif %}
+{%- endmacro %}
+
+{% macro etiquetas(item, completa=True) -%}
+  <div class="etiquetas">
+    <span class="etiqueta etiqueta-{{ SLUGS.get(item['tipo'], 'livro') }}">{{ item['tipo'] }}</span>
+    <span class="etiqueta etiqueta-{{ item['status']|replace(' ', '-') }}">{{ item['status'] }}</span>
+    {% if completa and progresso_texto(item) %}<span class="etiqueta">{{ progresso_texto(item) }}</span>{% endif %}
+    {% if completa and item['nota'] %}<span class="etiqueta">nota {{ item['nota'] }}</span>{% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro estrelas(item) -%}
+  {% if item['nota'] %}
+    <div class="estrelas" role="img" aria-label="Nota {{ item['nota'] }} de 5">{% for i in range(item['nota']) %}★{% endfor %}{% for i in range(5 - item['nota']) %}<span class="apagada">★</span>{% endfor %}</div>
+  {% endif %}
+{%- endmacro %}
+
+{% macro barra(item, detalhe=False) -%}
+  {% if item['total'] %}
+    <progress class="barra{% if detalhe %} barra-detalhe{% endif %}" value="{{ item['progresso'] }}" max="{{ item['total'] }}" aria-label="Progresso">{{ progresso_percentual(item) }}%</progress>
+  {% endif %}
+{%- endmacro %}
+
+{% macro campos_item(dados) -%}
+  <label class="campo">Título *
+    <input type="text" name="titulo" id="campo-titulo" value="{{ dados.get('titulo') or '' }}" required maxlength="200">
+  </label>
+  <div class="linha-campos">
+    <label class="campo">Tipo *
+      <select name="tipo" id="campo-tipo" required>
+        {% for t in ['HQ', 'livro', 'série'] %}
+          <option value="{{ t }}" {% if dados.get('tipo') == t %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="campo">Total <span class="dica">(páginas, edições ou episódios)</span>
+      <input type="number" name="total" id="campo-total" value="{{ dados.get('total') or '' }}" min="1" max="100000">
+    </label>
+  </div>
+  <label class="campo">Autor
+    <input type="text" name="autor" id="campo-autor" value="{{ dados.get('autor') or '' }}" maxlength="150">
+  </label>
+  <label class="campo">Endereço da capa <span class="dica">(opcional, começa com https://)</span>
+    <input type="url" name="capa_url" id="campo-capa" value="{{ dados.get('capa_url') or '' }}" maxlength="255" placeholder="https://">
+  </label>
+  <label class="campo">Sinopse
+    <textarea name="sinopse" id="campo-sinopse" maxlength="3000">{{ dados.get('sinopse') or '' }}</textarea>
+  </label>
+{%- endmacro %}

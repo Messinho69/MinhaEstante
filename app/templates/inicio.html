@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Bem-vindo{% endblock %}
+{% block conteudo %}
+<section class="heroi">
+  <div class="heroi-icones" aria-hidden="true">📚 🦸 📺</div>
+  <h1>Sua coleção de HQs, livros e séries em um só lugar</h1>
+  <p>Organize o que você já leu, o que está acompanhando e o que quer ler no futuro. Acompanhe seu progresso por páginas, edições ou episódios, avalie com estrelas e crie listas personalizadas.</p>
+  <div class="acoes">
+    <a class="btn btn-primario btn-grande" href="{{ url_for('auth.cadastro') }}">Começar gratuitamente</a>
+    <a class="btn btn-grande" href="{{ url_for('auth.entrar') }}">Já tenho uma conta</a>
+  </div>
+
+  <div class="destaques">
+    <div class="caixa">
+      <div class="icone" aria-hidden="true">📊</div>
+      <h3>Progresso preciso</h3>
+      <p>Controle páginas para livros, edições para HQs e episódios para séries com barras de progresso.</p>
+    </div>
+    <div class="caixa">
+      <div class="icone" aria-hidden="true">⭐</div>
+      <h3>Notas e resenhas</h3>
+      <p>Avalie de 1 a 5 estrelas e registre resenhas curtas com suas opiniões e memórias de leitura.</p>
+    </div>
+    <div class="caixa">
+      <div class="icone" aria-hidden="true">🌐</div>
+      <h3>Catálogo integrado</h3>
+      <p>Preencha dados e capas automaticamente pela API pública do Google Books.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

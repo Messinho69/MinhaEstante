@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titulo %}Erro {{ codigo }}{% endblock %}
+{% block conteudo %}
+<section class="caixa caixa-estreita centro">
+  <p class="codigo-erro">{{ codigo }}</p>
+  <p>{{ mensagem }}</p>
+  <p><a class="btn btn-primario" href="{{ url_for('auth.inicio') }}">Voltar ao início</a></p>
+</section>
+{% endblock %}

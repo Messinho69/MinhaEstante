@@ -1,104 +1,86 @@
-# 📚 Minha Estante — Gerenciador de HQs, Livros e Séries
+# Gerenciador de HQs, livros e séries
 
-Projeto Integrador de Software unindo as três disciplinas:
-- **Análise e Projeto de Software:** Requisitos, Modelagem UML, Modelo Entidade-Relacionamento, Arquitetura MVC e Telas.
-- **Gestão da Qualidade de Software:** Plano de Testes, 32 Casos de Teste (Pytest com 100% de aprovação), Registro de Defeitos e Rastreabilidade.
-- **Administração de Serviços Web:** Servidor Gunicorn + Nginx, Docker, Deploy no Render, HTTPS, Segurança OWASP, Backups com Retenção e Monitoramento com `/health` e UptimeRobot.
+Aplicação web para organizar e acompanhar a leitura de HQs, livros e séries:
+cada pessoa tem o próprio acervo, com status, progresso, nota, resenha e listas.
 
----
+Projeto integrador: Análise e Projeto de Software, Gestão da Qualidade de Software
+e Administração de Serviços Web. Versão atual: **0.1.0** (primeira versão executável).
 
-## 🚀 Como Executar o Projeto Localmente
+## Como executar
 
-### 1. Pré-requisitos
-- Python 3.10 ou superior instalado.
-
-### 2. Instalação e Execução
 ```bash
-# Entrar no diretório do projeto
-cd c:\Messi\minha-estante
-
-# Instalar as dependências
+python -m venv venv
+source venv/bin/activate          # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-
-# Executar a aplicação
-python app.py
+python run.py
 ```
-Acesse no seu navegador: `http://localhost:5000`
 
-### Configurar a busca do Google Books no Render
+Abra http://127.0.0.1:5000. O banco SQLite é criado sozinho em `instance/hqs.db`.
+`python run.py` liga o modo de desenvolvimento (`APP_ENV=development`) e usa uma chave de teste.
 
-No painel do Render, abra o serviço **minha-estante** → **Environment** e adicione a variável `GOOGLE_BOOKS_API_KEY` com uma chave criada no Google Cloud, com a **Books API** habilitada. A chave é opcional para executar o projeto, mas é recomendada para que as chamadas usem a cota do seu próprio projeto em vez de depender de chamadas sem chave. Não coloque a chave no código nem publique-a no GitHub.
-
-A busca agora mantém resultados por 15 minutos em cache, identifica as chamadas por usuário com `quotaUser`, impede cliques simultâneos na interface e mostra mensagens específicas quando o Google retorna HTTP 429. O cache em memória é local a cada worker do Gunicorn; ele reduz chamadas repetidas, mas não substitui a cota configurada no Google Cloud.
-
----
-
-## 🧪 Como Executar os Testes Automatizados (Pytest)
-
-A suíte conta com **30 testes unitários e de integração** automatizados, cobrindo autenticação, CRUD de itens, regras de progresso, cálculos de porcentagem, resenhas e integração com API externa.
+Em produção, defina `SECRET_KEY` antes de subir (o sistema recusa iniciar sem ela) e use o gunicorn:
 
 ```bash
-cd c:\Messi\minha-estante
-python -m pytest tests -v
+export SECRET_KEY=$(python -c "import secrets; print(secrets.token_hex(32))")
+gunicorn run:app
 ```
 
----
+Nunca defina `FLASK_DEBUG` em produção.
 
-## 📁 Estrutura do Projeto
+## O que já funciona
+
+| Requisito | Funcionalidade |
+|---|---|
+| RF01 | Cadastro, login e logout |
+| RF02 | Cadastrar, editar e excluir itens (HQ, livro ou série) |
+| RF03 | Status: quero ler, lendo ou lido |
+| RF04 | Progresso (página, edição ou episódio); ao chegar ao total, o status vira "lido" |
+| RF05 | Nota de 1 a 5 e resenha de até 500 caracteres |
+| RF06 | Listas personalizadas |
+| RF07 | Busca por título (ignora maiúsculas, inclusive em letras acentuadas) e filtros por tipo, status e nota |
+| RF08 | Preenchimento do cadastro a partir do Google Books, com cadastro manual sempre disponível |
+
+## Configuração (variáveis de ambiente)
+
+| Variável | Para quê | Padrão |
+|---|---|---|
+| `SECRET_KEY` | Assina a sessão. **Obrigatória em produção** (mínimo de 16 caracteres) | nenhum |
+| `APP_ENV` | `development` só na máquina local; qualquer outro valor liga as proteções de produção | `production` |
+| `DATABASE` | Caminho do arquivo SQLite | `instance/hqs.db` |
+| `PROXY_HOPS` | Quantos proxies (Nginx, hospedagem) ficam à frente do sistema | `0` |
+| `GOOGLE_BOOKS_API_KEY` | Chave da API do Google Books (opcional; aumenta o limite de consultas) | vazio |
+| `SESSION_COOKIE_SECURE` | `1` envia o cookie de sessão só por HTTPS | `1` (`0` em desenvolvimento) |
+
+## Segurança
+
+Limite de tentativas de login (5 por conta e 30 por IP em 15 min), cadastro e busca no catálogo; mensagens de erro genéricas; cabeçalhos de segurança (CSP, HSTS em HTTPS, `nosniff`); cookie `HttpOnly` e `SameSite=Lax`; arquivo do banco com permissão 600.
+
+## Estrutura
 
 ```
-minha-estante/
-├── app.py                    # Ponto de entrada (Application Factory)
-├── config.py                 # Configurações de ambiente e banco
-├── requirements.txt          # Dependências do Python
-├── instance/
-│   └── minha_estante.db      # Banco de dados SQLite
-├── models/                   # Camada MODEL (SQLAlchemy)
-│   ├── usuario.py            # Autenticação e hash de senha
-│   ├── item.py               # Item (HQ/Livro/Série) e RegistroLeitura
-│   └── lista.py              # Listas personalizadas e relação N:N
-├── routes/                   # Camada CONTROLLER (Blueprints Flask)
-│   ├── auth.py               # Registro, login e logout
-│   ├── itens.py              # CRUD, status, progresso e notas
-│   └── listas.py             # Gerenciamento de listas
-├── services/                 # Camada SERVICE
-│   └── catalogo.py           # Integração com API Google Books
-├── templates/                # Camada VIEW (Jinja2 Templates)
-│   ├── base.html             # Layout padrão com navegação e alertas
-│   ├── index.html            # Landing page informativa
-│   ├── login.html            # Tela de autenticação
-│   ├── cadastro.html         # Criação de conta
-│   ├── colecao.html          # Dashboard com cards e filtros
-│   ├── novo_item.html        # Formulário + busca na API
-│   ├── editar_item.html      # Edição de dados
-│   ├── detalhes.html         # Progresso, avaliação e listas
-│   └── listas.html           # Gestão de listas
-├── static/
-│   └── css/
-│       └── style.css         # Tema Dark Aesthetic Geek
-├── tests/                    # Suíte de Testes Automatizados
-│   ├── conftest.py           # Fixtures e SQLite em memória
-│   ├── test_auth.py          # Testes de autenticação e hash
-│   ├── test_itens.py         # Testes de regras de negócio
-│   ├── test_listas.py        # Testes de listas e N:N
-│   ├── test_busca.py         # Testes de filtros e queries
-│   └── test_api.py           # Testes com mock da API Google Books
-└── deploy/                   # Infraestrutura e Serviços Web
-    ├── Dockerfile            # Container Python 3.11-slim
-    ├── docker-compose.yml    # Orquestração App + Nginx
-    ├── nginx.conf            # Proxy reverso, gzip e rate limiting
-    ├── gunicorn.conf.py      # Configuração WSGI com workers
-    ├── render.yaml           # Blueprint para deploy gratuito
-    ├── backup.sh             # Script de backup diário (Linux)
-    ├── backup.ps1            # Script de backup diário (Windows)
-    └── systemd/              # Serviço systemd para VPS
+app/
+├── __init__.py        fábrica da aplicação, CSRF, cabeçalhos de segurança, erros
+├── db.py, schema.sql  conexão SQLite e esquema do banco (model)
+├── auth.py            cadastro, login, logout (controller)
+├── itens.py           itens, status, progresso, avaliação, busca e filtros (controller)
+├── listas.py          listas personalizadas (controller)
+├── catalogo.py        rota JSON de busca no catálogo (controller)
+├── services/catalogo.py   integração isolada com o Google Books
+├── templates/, static/    telas HTML, CSS e JavaScript (view)
+tests/                 testes automatizados (unittest)
 ```
 
----
+## Testes
 
-## 📄 Documentação Completa das 3 Disciplinas
+```bash
+python -m unittest discover -s tests -v
+```
 
-Os artefatos completos estão gerados nos arquivos de documentação técnica:
-1. **Análise e Projeto de Software:** `Etapa_3_Modelagem_Arquitetura.md` e protótipo interativo `Prototipos_Minha_Estante.html`.
-2. **Gestão da Qualidade de Software:** `Etapa_Qualidade_Relatorio_Testes.md`.
-3. **Administração de Serviços Web:** `Etapa_Implantacao_Servicos_Web.md`.
+Os testes do catálogo usam um serviço falso, então rodam sem internet.
+
+## Fluxo de trabalho no Git
+
+- `main` guarda apenas versões que funcionam; só recebe merges de branches.
+- Cada funcionalidade nasce em `feature/<nome>` e volta para a `main` com `merge --no-ff`.
+- Mensagens de commit: `tipo(escopo): resumo (requisito)`, com tipos `feat`, `fix`, `test`, `docs` e `chore`.
+- Versões marcadas com tags (`v0.1.0`, `v0.2.0`, ...).

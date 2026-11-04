@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import capa, etiquetas, estrelas, barra %}
+{% block titulo %}Meu acervo{% endblock %}
+{% block conteudo %}
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Meu acervo</h1>
+    <p class="subtitulo">Gerencie suas HQs, livros e séries</p>
+  </div>
+  <a class="btn btn-primario" href="{{ url_for('itens.novo') }}">+ Novo item</a>
+</div>
+
+<form method="get" action="{{ url_for('itens.acervo') }}" class="caixa filtros" role="search">
+  <label class="campo">Título
+    <input type="search" name="q" value="{{ filtros.q }}" placeholder="Parte do nome">
+  </label>
+  <label class="campo">Tipo
+    <select name="tipo">
+      <option value="">Todos</option>
+      {% for t in tipos %}<option value="{{ t }}" {% if filtros.tipo == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="campo">Status
+    <select name="status">
+      <option value="">Todos</option>
+      {% for s in status_opcoes %}<option value="{{ s }}" {% if filtros.status == s %}selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="campo">Nota
+    <select name="nota">
+      <option value="">Todas</option>
+      {% for n in range(1, 6) %}<option value="{{ n }}" {% if filtros.nota == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select>
+  </label>
+  <div class="acoes">
+    <button type="submit" class="btn btn-roxo">Filtrar</button>
+    {% if ha_filtro %}<a class="btn btn-pequeno" href="{{ url_for('itens.acervo') }}">Limpar</a>{% endif %}
+  </div>
+</form>
+
+{% if itens %}
+  <p class="meta" aria-live="polite">{{ itens|length }} {{ 'item' if itens|length == 1 else 'itens' }}</p>
+  <ul class="grade">
+    {% for item in itens %}
+      <li>
+        <a class="cartao-item" href="{{ url_for('itens.detalhe', item_id=item['id']) }}">
+          {{ capa(item) }}
+          <div class="cartao-corpo">
+            {{ etiquetas(item, completa=False) }}
+            <h3>{{ item['titulo'] }}</h3>
+            <p class="meta">{{ item['autor'] or 'Autor desconhecido' }}</p>
+            {{ estrelas(item) }}
+            {% if item['total'] %}
+              {{ barra(item) }}
+              <div class="progresso-linha"><span>{{ progresso_percentual(item) }}%</span><span>{{ progresso_texto(item) }}</span></div>
+            {% endif %}
+          </div>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% elif ha_filtro %}
+  <p class="vazio">Nenhum item encontrado com esses filtros.</p>
+{% else %}
+  <div class="vazio">
+  <p>📦 Seu acervo está vazio. Cadastre o primeiro item para começar.</p>
+  <a class="btn btn-primario" href="{{ url_for('itens.novo') }}">+ Cadastrar item</a>
+</div>
+{% endif %}
+{% endblock %}

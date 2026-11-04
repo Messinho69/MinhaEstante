@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Início{% endblock %} · Minha Estante</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topo">
+    <div class="topo-interno">
+      <a class="marca" href="{{ url_for('auth.inicio') }}"><span aria-hidden="true">📚</span><span>Minha Estante</span></a>
+      <nav class="menu" aria-label="Principal">
+        {% if g.usuario %}
+          <a class="btn btn-pequeno" href="{{ url_for('itens.acervo') }}">Meu acervo</a>
+          <a class="btn btn-pequeno" href="{{ url_for('listas.index') }}">📋 Minhas listas</a>
+          <a class="btn btn-pequeno btn-primario" href="{{ url_for('itens.novo') }}">+ Novo item</a>
+          <span class="menu-usuario">👋 Olá, <strong>{{ g.usuario['nome'] }}</strong></span>
+          <form method="post" action="{{ url_for('auth.sair') }}" class="form-sair">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-leve">Sair</button>
+          </form>
+        {% else %}
+          <a class="btn btn-pequeno" href="{{ url_for('auth.entrar') }}">Entrar</a>
+          <a class="btn btn-pequeno btn-primario" href="{{ url_for('auth.cadastro') }}">Criar conta</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+      {% for categoria, texto in mensagens %}
+        <p class="aviso aviso-{{ categoria }}" role="status">{{ texto }}</p>
+      {% endfor %}
+    {% endwith %}
+    {% block conteudo %}{% endblock %}
+  </main>
+
+  <footer class="rodape">Minha Estante · Gerenciador de HQs, livros e séries · projeto integrador</footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

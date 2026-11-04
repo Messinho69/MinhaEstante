@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Excluir lista{% endblock %}
+{% block conteudo %}
+<section class="caixa caixa-estreita">
+  <h1>Excluir lista</h1>
+  <p>Excluir a lista <strong>{{ lista['nome'] }}</strong>? Os itens continuam no seu acervo.</p>
+  <form method="post" class="acoes">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-perigo">Sim, excluir</button>
+    <a class="btn" href="{{ url_for('listas.index', id=lista['id']) }}">Cancelar</a>
+  </form>
+</section>
+{% endblock %}

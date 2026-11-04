@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import campos_item %}
+{% block titulo %}Novo item{% endblock %}
+{% block conteudo %}
+<section class="caixa">
+  <h1>Novo item</h1>
+  {% if erros %}
+    <div class="aviso aviso-erro" role="alert">
+      <ul>{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+  <div id="busca-catalogo" class="busca-catalogo" data-url="{{ url_for('catalogo.buscar') }}" hidden>
+    <div class="linha-inline">
+      <label class="campo">Buscar no catálogo <span class="dica">(opcional, Google Books)</span>
+        <input type="search" id="catalogo-termo" maxlength="200" placeholder="Digite o título" autocomplete="off">
+      </label>
+      <button type="button" id="catalogo-buscar" class="btn">Buscar</button>
+    </div>
+    <p id="catalogo-aviso" class="meta" role="status" aria-live="polite"></p>
+    <ul id="catalogo-resultados" class="resultados-catalogo"></ul>
+  </div>
+
+  <form method="post" class="formulario">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {{ campos_item(dados) }}
+    <div class="acoes">
+      <button type="submit" class="btn btn-primario">Salvar</button>
+      <a class="btn" href="{{ url_for('itens.acervo') }}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='catalogo.js') }}" defer></script>{% endblock %}

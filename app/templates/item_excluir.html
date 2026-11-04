@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Excluir item{% endblock %}
+{% block conteudo %}
+<section class="caixa caixa-estreita">
+  <h1>Excluir item</h1>
+  <p>Tem certeza que deseja excluir <strong>{{ item['titulo'] }}</strong>? Esta ação não pode ser desfeita.</p>
+  <form method="post" class="acoes">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-perigo">Sim, excluir</button>
+    <a class="btn" href="{{ url_for('itens.detalhe', item_id=item['id']) }}">Cancelar</a>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import capa %}
+{% block titulo %}Minhas listas{% endblock %}
+{% block conteudo %}
+<div class="cabecalho-pagina">
+  <h1>Minhas listas</h1>
+</div>
+
+<div class="duas-colunas">
+  <section aria-label="Listas">
+    {% if listas %}
+      <ul class="lista-simples">
+        {% for l in listas %}
+          <li>
+            <a href="{{ url_for('listas.index', id=l['id']) }}" {% if selecionada and selecionada['id'] == l['id'] %}aria-current="page"{% endif %}>
+              <span>{{ l['nome'] }}</span><span class="meta">{{ l['quantidade'] }} {{ 'item' if l['quantidade'] == 1 else 'itens' }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="vazio">Você ainda não criou listas.</p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('listas.nova') }}" class="caixa formulario">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <label class="campo">Nova lista
+        <input type="text" name="nome" maxlength="80" required placeholder="Ex.: Favoritos">
+      </label>
+      <div><button type="submit" class="btn btn-primario">Criar lista</button></div>
+    </form>
+  </section>
+
+  <section class="caixa" aria-label="Itens da lista">
+    {% if selecionada %}
+      <div class="cabecalho-pagina">
+        <h2>{{ selecionada['nome'] }}</h2>
+        <a class="btn btn-perigo btn-pequeno" href="{{ url_for('listas.excluir', lista_id=selecionada['id']) }}">Excluir lista</a>
+      </div>
+      {% if itens %}
+        {% for item in itens %}
+          <div class="item-da-lista">
+            <a href="{{ url_for('itens.detalhe', item_id=item['id']) }}">{{ item['titulo'] }}</a>
+            <form method="post" class="form-inline" action="{{ url_for('listas.remover_item', lista_id=selecionada['id'], item_id=item['id']) }}">
+              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-pequeno">Remover</button>
+            </form>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="vazio">Esta lista está vazia. Abra um item do acervo e adicione-o aqui.</p>
+      {% endif %}
+    {% else %}
+      <p class="vazio">Crie uma lista para organizar seus itens.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Criar conta{% endblock %}
+{% block conteudo %}
+<section class="caixa caixa-estreita">
+  <div class="centro">
+    <h1>Crie sua conta</h1>
+    <p class="subtitulo">Comece a organizar sua estante</p>
+  </div>
+  {% if erros %}
+    <div class="aviso aviso-erro" role="alert">
+      <ul>{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+  <form method="post" class="formulario">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label class="campo">Nome
+      <input type="text" name="nome" value="{{ nome }}" required maxlength="100" autocomplete="name" autofocus>
+    </label>
+    <label class="campo">E-mail
+      <input type="email" name="email" value="{{ email }}" required maxlength="120" autocomplete="email">
+    </label>
+    <label class="campo">Senha <span class="dica">(mínimo 8 caracteres)</span>
+      <input type="password" name="senha" required minlength="8" autocomplete="new-password">
+    </label>
+    <button type="submit" class="btn btn-primario btn-bloco">Criar conta</button>
+  </form>
+  <p class="rodape-caixa">Já tem conta? <a href="{{ url_for('auth.entrar') }}">Entrar</a></p>
+</section>
+{% endblock %}
