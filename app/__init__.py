@@ -120,11 +120,14 @@ def create_app(config=None):
         return render_template("erro.html", codigo=500, mensagem=mensagens[500]), 500
 
     # --- Blueprints (controllers) ----------------------------------------
-    from . import auth, catalogo, itens, listas
+    from . import auth, catalogo, diario, itens, listas, perfil, publico
 
     app.register_blueprint(auth.bp)
     app.register_blueprint(itens.bp)
     app.register_blueprint(listas.bp)
     app.register_blueprint(catalogo.bp)
+    app.register_blueprint(diario.bp)
+    app.register_blueprint(perfil.bp)
+    app.register_blueprint(publico.bp)
 
     return app

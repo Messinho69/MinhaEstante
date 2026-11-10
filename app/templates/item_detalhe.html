@@ -7,9 +7,18 @@
   <div class="detalhe-texto">
     <h1>{{ item['titulo'] }}</h1>
     {% if item['autor'] %}<p class="meta">{{ item['autor'] }}</p>{% endif %}
+    {% if item['obra'] %}
+      <p class="meta"><a href="{{ url_for('itens.acervo', obra=item['obra']) }}">{{ item['obra'] }}</a>{% if item['fase'] %} › {{ item['fase'] }}{% endif %}{% if item['formato'] %} › {{ item['formato'] }}{% endif %}{% if item['editora'] %} · {{ item['editora'] }}{% endif %}</p>
+    {% elif item['formato'] or item['editora'] %}
+      <p class="meta">{{ item['formato'] or '' }}{% if item['formato'] and item['editora'] %} · {% endif %}{{ item['editora'] or '' }}</p>
+    {% endif %}
     {{ etiquetas(item) }}
     {{ estrelas(item) }}
     {% if item['sinopse'] %}<p class="sinopse">{{ item['sinopse'] }}</p>{% endif %}
+    <form method="post" action="{{ url_for('itens.alternar_favorito', item_id=item['id']) }}" class="form-inline">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button type="submit" class="btn {% if item['favorito'] %}btn-favorito{% endif %}" aria-pressed="{{ 'true' if item['favorito'] else 'false' }}">{{ '♥ Favorito' if item['favorito'] else '♡ Favoritar' }}</button>
+    </form>
   </div>
 </section>
 
@@ -84,6 +93,44 @@
     {% elif not em_listas %}
       <p class="meta"><a href="{{ url_for('listas.index') }}">Crie uma lista</a> para organizar seus itens.</p>
     {% endif %}
+  </section>
+
+  <section class="caixa caixa-larga">
+    <h2>Diário de leitura</h2>
+    {% if registros %}
+      {% for r in registros %}
+        <div class="item-da-lista">
+          <span>
+            {{ r['inicio'] }} → {% if r['fim'] %}{{ r['fim'] }}{% else %}<em>lendo agora</em>{% endif %}
+            {% if r['anotacao'] %}<span class="meta"> · {{ r['anotacao'] }}</span>{% endif %}
+          </span>
+          <form method="post" class="form-inline" action="{{ url_for('diario.excluir', leitura_id=r['id']) }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-pequeno">Remover</button>
+          </form>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="meta">Nenhuma leitura registrada. Ao mudar o status para “Lendo” ou “Lido”, o diário se preenche sozinho.</p>
+    {% endif %}
+    <details>
+      <summary>Registrar uma leitura</summary>
+      <form method="post" action="{{ url_for('diario.registrar', item_id=item['id']) }}" class="formulario">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <div class="linha-campos">
+          <label class="campo">Início *
+            <input type="date" name="inicio" max="{{ hoje }}" required>
+          </label>
+          <label class="campo">Término <span class="dica">(vazio = ainda lendo)</span>
+            <input type="date" name="fim" max="{{ hoje }}">
+          </label>
+        </div>
+        <label class="campo">Anotação <span class="dica">(opcional)</span>
+          <input type="text" name="anotacao" maxlength="300" placeholder="Ex.: releitura em formato encadernado">
+        </label>
+        <div><button type="submit" class="btn btn-primario">Registrar</button></div>
+      </form>
+    </details>
   </section>
 
   <section class="caixa">

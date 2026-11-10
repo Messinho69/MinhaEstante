@@ -18,6 +18,10 @@
   </div>
 {%- endmacro %}
 
+{% macro coracao(item) -%}
+  {% if item['favorito'] %}<span class="coracao" role="img" aria-label="Favorito">♥</span>{% endif %}
+{%- endmacro %}
+
 {% macro estrelas(item) -%}
   {% if item['nota'] %}
     <div class="estrelas" role="img" aria-label="Nota {{ item['nota'] }} de 5">{% for i in range(item['nota']) %}★{% endfor %}{% for i in range(5 - item['nota']) %}<span class="apagada">★</span>{% endfor %}</div>
@@ -46,6 +50,27 @@
       <input type="number" name="total" id="campo-total" value="{{ dados.get('total') or '' }}" min="1" max="100000">
     </label>
   </div>
+  <div class="linha-campos">
+    <label class="campo">Obra <span class="dica">(ex.: Lanterna Verde)</span>
+      <input type="text" name="obra" id="campo-obra" value="{{ dados.get('obra') or '' }}" maxlength="100">
+    </label>
+    <label class="campo">Fase <span class="dica">(ex.: Geoff Johns)</span>
+      <input type="text" name="fase" id="campo-fase" value="{{ dados.get('fase') or '' }}" maxlength="100">
+    </label>
+  </div>
+  <div class="linha-campos">
+    <label class="campo">Formato da publicação
+      <select name="formato" id="campo-formato">
+        <option value="">—</option>
+        {% for f in ['mensal', 'encadernado', 'republicação', 'edição brasileira', 'edição original', 'mangá', 'independente'] %}
+          <option value="{{ f }}" {% if dados.get('formato') == f %}selected{% endif %}>{{ f }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="campo">Editora
+      <input type="text" name="editora" id="campo-editora" value="{{ dados.get('editora') or '' }}" maxlength="100">
+    </label>
+  </div>
   <label class="campo">Autor
     <input type="text" name="autor" id="campo-autor" value="{{ dados.get('autor') or '' }}" maxlength="150">
   </label>
@@ -55,4 +80,48 @@
   <label class="campo">Sinopse
     <textarea name="sinopse" id="campo-sinopse" maxlength="3000">{{ dados.get('sinopse') or '' }}</textarea>
   </label>
+{%- endmacro %}
+
+{% macro bloco_estatisticas(est) -%}
+  <div class="numeros">
+    <div class="numero"><strong>{{ est.total }}</strong><span>itens</span></div>
+    <div class="numero"><strong>{{ est.por_status['lido'] }}</strong><span>lidos</span></div>
+    <div class="numero"><strong>{{ est.por_status['lendo'] }}</strong><span>lendo</span></div>
+    <div class="numero"><strong>{{ est.por_status['quero ler'] }}</strong><span>quero ler</span></div>
+    <div class="numero"><strong>{{ est.favoritos }}</strong><span>favoritos</span></div>
+    <div class="numero"><strong>{{ est.media if est.media is not none else '—' }}</strong><span>nota média</span></div>
+    <div class="numero"><strong>{{ est.lidos_no_ano }}</strong><span>lidos em {{ est.ano }}</span></div>
+  </div>
+  <div class="painel">
+    <section class="caixa">
+      <h2>Por tipo</h2>
+      {% for tipo, n in est.por_tipo.items() %}
+        <div class="progresso-linha"><span>{{ tipo }}</span><span>{{ n }}</span></div>
+        <progress class="barra" value="{{ n }}" max="{{ est.total or 1 }}" aria-label="{{ tipo }}"></progress>
+      {% endfor %}
+    </section>
+    <section class="caixa">
+      <h2>Notas dadas</h2>
+      {% if est.avaliados %}
+        {% for nota, n in est.notas.items() %}
+          <div class="progresso-linha"><span class="estrelas">{{ '★' * nota }}</span><span>{{ n }}</span></div>
+          <progress class="barra" value="{{ n }}" max="{{ est.avaliados }}" aria-label="{{ nota }} estrelas"></progress>
+        {% endfor %}
+      {% else %}
+        <p class="meta">Nenhum item avaliado ainda.</p>
+      {% endif %}
+    </section>
+  </div>
+{%- endmacro %}
+
+{% macro cartao_publico(item) -%}
+  <li class="cartao-item cartao-estatico">
+    {{ capa(item) }}
+    <div class="cartao-corpo">
+      <div class="etiquetas"><span class="etiqueta">{{ item['tipo'] }}</span></div>
+      <h3>{{ item['titulo'] }}</h3>
+      <p class="meta">{{ item['autor'] or 'Autor desconhecido' }}</p>
+      {% if item['obra'] %}<p class="meta meta-obra">{{ item['obra'] }}</p>{% endif %}
+    </div>
+  </li>
 {%- endmacro %}

@@ -1,6 +1,7 @@
 """Itens do acervo: cadastro, edição, exclusão (RF02) e status (RF03)."""
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
+from . import leituras
 from .auth import login_obrigatorio
 from .db import get_db
 
@@ -8,6 +9,15 @@ bp = Blueprint("itens", __name__)
 
 TIPOS = ("HQ", "livro", "série")
 STATUS = ("quero ler", "lendo", "lido")
+# Catálogo em três níveis: obra > fase > publicação (o formato descreve a publicação).
+FORMATOS = ("mensal", "encadernado", "republicação", "edição brasileira", "edição original", "mangá", "independente")
+# Ordenações do acervo: chave -> (rótulo, trecho fixo de SQL; nunca vem do usuário).
+ORDENS = {
+    "titulo": ("Título (A–Z)", "minusculas(titulo)"),
+    "recentes": ("Adicionados recentemente", "id DESC"),
+    "nota": ("Melhor avaliados", "nota IS NULL, nota DESC, minusculas(titulo)"),
+    "aleatorio": ("Aleatório", "RANDOM()"),
+}
 LIMITE_NUMERO = 100000
 LIMITE_RESENHA = 500
 
@@ -62,6 +72,21 @@ def validar_dados(form, progresso_atual=0):
     if capa_url and (len(capa_url) > 255 or not capa_url.startswith("https://")):
         erros.append("O endereço da capa deve começar com https:// (até 255 caracteres).")
 
+    obra = form.get("obra", "").strip() or None
+    if obra and len(obra) > 100:
+        erros.append("A obra pode ter no máximo 100 caracteres.")
+    fase = form.get("fase", "").strip() or None
+    if fase and len(fase) > 100:
+        erros.append("A fase pode ter no máximo 100 caracteres.")
+    if fase and not obra:
+        erros.append("Para informar a fase, informe também a obra.")
+    editora = form.get("editora", "").strip() or None
+    if editora and len(editora) > 100:
+        erros.append("A editora pode ter no máximo 100 caracteres.")
+    formato = form.get("formato", "").strip() or None
+    if formato and formato not in FORMATOS:
+        erros.append("Escolha um formato da lista.")
+
     total, erro = inteiro_opcional(form.get("total"), "O total", 1)
     if erro:
         erros.append(erro)
@@ -75,6 +100,10 @@ def validar_dados(form, progresso_atual=0):
         "sinopse": sinopse,
         "capa_url": capa_url,
         "total": total,
+        "obra": obra,
+        "fase": fase,
+        "formato": formato,
+        "editora": editora,
     }
     return dados, erros
 
@@ -112,10 +141,15 @@ def acervo():
     tipo = request.args.get("tipo", "")
     status = request.args.get("status", "")
     nota = request.args.get("nota", type=int)
+    obra = request.args.get("obra", "").strip()
+    so_favoritos = request.args.get("favoritos") == "1"
+    ordem = request.args.get("ordem", "")
+    if ordem not in ORDENS:
+        ordem = "titulo"
 
     condicoes = ["usuario_id = ?"]
     parametros = [g.usuario["id"]]
-    filtros = {"q": busca, "tipo": "", "status": "", "nota": ""}
+    filtros = {"q": busca, "tipo": "", "status": "", "nota": "", "obra": "", "favoritos": ""}
 
     if busca:
         # Parte do nome, sem diferenciar maiúsculas; % e _ digitados valem como texto comum.
@@ -135,11 +169,35 @@ def acervo():
         parametros.append(nota)
         filtros["nota"] = nota
 
-    itens = get_db().execute(
-        f"SELECT * FROM item WHERE {' AND '.join(condicoes)} ORDER BY minusculas(titulo)",
+    if obra:
+        condicoes.append("obra = ?")
+        parametros.append(obra)
+        filtros["obra"] = obra
+    if so_favoritos:
+        condicoes.append("favorito = 1")
+        filtros["favoritos"] = "1"
+
+    banco = get_db()
+    itens = banco.execute(
+        f"SELECT * FROM item WHERE {' AND '.join(condicoes)} ORDER BY {ORDENS[ordem][1]}",
         parametros,
     ).fetchall()
+    obras = [
+        linha["obra"]
+        for linha in banco.execute(
+            "SELECT DISTINCT obra FROM item WHERE usuario_id = ? AND obra IS NOT NULL "
+            "ORDER BY minusculas(obra)",
+            (g.usuario["id"],),
+        )
+    ]
     ha_filtro = any(filtros.values())
+    sugestao = None
+    if not ha_filtro:
+        sugestao = banco.execute(
+            "SELECT * FROM item WHERE usuario_id = ? AND status = 'quero ler' "
+            "ORDER BY RANDOM() LIMIT 1",
+            (g.usuario["id"],),
+        ).fetchone()
     return render_template(
         "acervo.html",
         itens=itens,
@@ -147,7 +205,37 @@ def acervo():
         ha_filtro=ha_filtro,
         tipos=TIPOS,
         status_opcoes=STATUS,
+        obras=obras,
+        ordens=ORDENS,
+        ordem=ordem,
+        sugestao=sugestao,
     )
+
+
+@bp.route("/obras")
+@login_obrigatorio
+def obras():
+    """Catálogo em três níveis: obra > fase > publicação (itens do usuário)."""
+    linhas = get_db().execute(
+        "SELECT * FROM item WHERE usuario_id = ? AND obra IS NOT NULL "
+        "ORDER BY minusculas(obra), minusculas(COALESCE(fase, '')), minusculas(titulo)",
+        (g.usuario["id"],),
+    ).fetchall()
+    agrupadas = {}
+    for item in linhas:
+        fases = agrupadas.setdefault(item["obra"], {})
+        fases.setdefault(item["fase"] or "", []).append(item)
+    return render_template("obras.html", obras=agrupadas)
+
+
+@bp.route("/itens/<int:item_id>/favorito", methods=("POST",))
+@login_obrigatorio
+def alternar_favorito(item_id):
+    item = buscar_item(item_id)
+    banco = get_db()
+    banco.execute("UPDATE item SET favorito = ? WHERE id = ?", (0 if item["favorito"] else 1, item_id))
+    banco.commit()
+    return redirect(url_for("itens.detalhe", item_id=item_id))
 
 
 @bp.route("/itens/novo", methods=("GET", "POST"))
@@ -160,8 +248,8 @@ def novo():
         if not erros:
             banco = get_db()
             cursor = banco.execute(
-                "INSERT INTO item (usuario_id, tipo, titulo, autor, sinopse, capa_url, total) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO item (usuario_id, tipo, titulo, autor, sinopse, capa_url, total, "
+                "obra, fase, formato, editora) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     g.usuario["id"],
                     dados["tipo"],
@@ -170,13 +258,17 @@ def novo():
                     dados["sinopse"],
                     dados["capa_url"],
                     dados["total"],
+                    dados["obra"],
+                    dados["fase"],
+                    dados["formato"],
+                    dados["editora"],
                 ),
             )
             banco.commit()
             flash("Item cadastrado.", "ok")
             return redirect(url_for("itens.detalhe", item_id=cursor.lastrowid))
     return (
-        render_template("item_form.html", dados=dados, erros=erros, tipos=TIPOS),
+        render_template("item_form.html", dados=dados, erros=erros, tipos=TIPOS, formatos=FORMATOS),
         400 if erros else 200,
     )
 
@@ -197,10 +289,17 @@ def detalhe(item_id):
         "ORDER BY minusculas(nome)",
         (g.usuario["id"], item_id),
     ).fetchall()
+    registros = banco.execute(
+        "SELECT * FROM leitura WHERE item_id = ? ORDER BY COALESCE(fim, inicio) DESC, id DESC",
+        (item_id,),
+    ).fetchall()
     return render_template(
         "item_detalhe.html",
         item=item,
+        registros=registros,
+        hoje=leituras.hoje(),
         status_opcoes=STATUS,
+        formatos=FORMATOS,
         em_listas=em_listas,
         outras_listas=outras_listas,
     )
@@ -218,8 +317,8 @@ def editar(item_id):
 
     banco = get_db()
     banco.execute(
-        "UPDATE item SET titulo = ?, tipo = ?, autor = ?, sinopse = ?, capa_url = ?, total = ? "
-        "WHERE id = ?",
+        "UPDATE item SET titulo = ?, tipo = ?, autor = ?, sinopse = ?, capa_url = ?, total = ?, "
+        "obra = ?, fase = ?, formato = ?, editora = ? WHERE id = ?",
         (
             dados["titulo"],
             dados["tipo"],
@@ -227,6 +326,10 @@ def editar(item_id):
             dados["sinopse"],
             dados["capa_url"],
             dados["total"],
+            dados["obra"],
+            dados["fase"],
+            dados["formato"],
+            dados["editora"],
             item_id,
         ),
     )
@@ -251,6 +354,7 @@ def definir_status(item_id):
         )
     else:
         banco.execute("UPDATE item SET status = ? WHERE id = ?", (status, item_id))
+    leituras.sincronizar(banco, item_id, item["status"], status)
     banco.commit()
     return redirect(url_for("itens.detalhe", item_id=item_id))
 
@@ -294,6 +398,7 @@ def registrar_progresso(item_id):
     banco.execute(
         "UPDATE item SET progresso = ?, status = ? WHERE id = ?", (valor, status, item_id)
     )
+    leituras.sincronizar(banco, item_id, item["status"], status)
     banco.commit()
     flash("Progresso salvo.", "ok")
     return redirect(url_for("itens.detalhe", item_id=item_id))

@@ -37,16 +37,58 @@
         <h2>{{ selecionada['nome'] }}</h2>
         <a class="btn btn-perigo btn-pequeno" href="{{ url_for('listas.excluir', lista_id=selecionada['id']) }}">Excluir lista</a>
       </div>
+      <form method="post" action="{{ url_for('listas.alternar_publica', lista_id=selecionada['id']) }}" class="linha-inline compartilhar">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        {% if selecionada['publica'] %}
+          <label class="campo">Link público
+            <input type="text" readonly value="{{ url_for('publico.lista', token=selecionada['token'], _external=True) }}">
+          </label>
+          <button type="submit" class="btn btn-pequeno">Tornar privada</button>
+        {% else %}
+          <p class="meta">Privada: só você vê.</p>
+          <button type="submit" class="btn btn-pequeno btn-roxo">🔗 Compartilhar por link</button>
+        {% endif %}
+      </form>
+      <form method="post" action="{{ url_for('listas.editar_descricao', lista_id=selecionada['id']) }}" class="formulario">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <label class="campo">Descrição do guia (aparece na página pública)
+          <textarea name="descricao" rows="3" maxlength="1000" placeholder="Para quem é esta lista? Por onde começar?">{{ selecionada['descricao'] or '' }}</textarea>
+        </label>
+        <div><button type="submit" class="btn btn-pequeno">Salvar descrição</button></div>
+      </form>
       {% if itens %}
+        <p class="meta">📖 {{ lidos }} de {{ itens|length }} lidos</p>
+        <progress class="barra" value="{{ lidos }}" max="{{ itens|length }}" aria-label="Guia lido"></progress>
+        <ol class="guia">
         {% for item in itens %}
-          <div class="item-da-lista">
-            <a href="{{ url_for('itens.detalhe', item_id=item['id']) }}">{{ item['titulo'] }}</a>
-            <form method="post" class="form-inline" action="{{ url_for('listas.remover_item', lista_id=selecionada['id'], item_id=item['id']) }}">
-              <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-pequeno">Remover</button>
-            </form>
-          </div>
+          <li class="item-da-lista item-guia">
+            <div class="item-guia-corpo">
+              <a href="{{ url_for('itens.detalhe', item_id=item['id']) }}">{{ item['titulo'] }}</a>
+              {% if item['status'] == 'lido' %}<span class="etiqueta">lido</span>{% endif %}
+              <form method="post" class="linha-inline" action="{{ url_for('listas.nota_item', lista_id=selecionada['id'], item_id=item['id']) }}">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <label class="campo">Nota no guia
+                  <input type="text" name="nota" maxlength="300" value="{{ item['nota_guia'] or '' }}" placeholder="Ex.: leia antes de Crise">
+                </label>
+                <button type="submit" class="btn btn-pequeno">Salvar</button>
+              </form>
+            </div>
+            <div class="item-guia-acoes">
+              {% for dir, rotulo, simbolo in (('cima', 'Subir', '↑'), ('baixo', 'Descer', '↓')) %}
+              <form method="post" class="form-inline" action="{{ url_for('listas.mover_item', lista_id=selecionada['id'], item_id=item['id']) }}">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <input type="hidden" name="direcao" value="{{ dir }}">
+                <button type="submit" class="btn btn-pequeno" aria-label="{{ rotulo }} {{ item['titulo'] }}">{{ simbolo }}</button>
+              </form>
+              {% endfor %}
+              <form method="post" class="form-inline" action="{{ url_for('listas.remover_item', lista_id=selecionada['id'], item_id=item['id']) }}">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-pequeno">Remover</button>
+              </form>
+            </div>
+          </li>
         {% endfor %}
+        </ol>
       {% else %}
         <p class="vazio">Esta lista está vazia. Abra um item do acervo e adicione-o aqui.</p>
       {% endif %}

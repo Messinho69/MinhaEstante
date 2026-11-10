@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import capa %}
+{% block titulo %}Diário de leitura{% endblock %}
+{% block conteudo %}
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Diário de leitura</h1>
+    <p class="subtitulo">Tudo o que você já leu e está lendo, do mais recente ao mais antigo</p>
+  </div>
+</div>
+
+{% if registros %}
+  <section class="caixa">
+    {% for r in registros %}
+      <div class="item-da-lista">
+        <span>
+          <a href="{{ url_for('itens.detalhe', item_id=r['item_id']) }}">{{ r['titulo'] }}</a>
+          <span class="meta"> · {{ r['tipo'] }}</span>
+          {% if r['anotacao'] %}<br><span class="meta">{{ r['anotacao'] }}</span>{% endif %}
+        </span>
+        <span class="meta">{{ r['inicio'] }} → {% if r['fim'] %}{{ r['fim'] }}{% else %}<em>lendo agora</em>{% endif %}</span>
+      </div>
+    {% endfor %}
+  </section>
+{% else %}
+  <div class="vazio">
+    <p>O diário está vazio. Mude o status de um item para “Lendo” e ele aparece aqui.</p>
+    <a class="btn btn-primario" href="{{ url_for('itens.acervo') }}">Ir para o acervo</a>
+  </div>
+{% endif %}
+{% endblock %}

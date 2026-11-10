@@ -216,3 +216,44 @@ details summary { cursor: pointer; margin-bottom: .8rem; color: var(--roxo-claro
   h1 { font-size: 1.5rem; }
   .topo-interno { flex-direction: column; }
 }
+
+/* Favoritos, obras */
+.capa-moldura { position: relative; }
+.coracao { position: absolute; top: .5rem; right: .6rem; font-size: 1.4rem; color: var(--destaque); text-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
+.btn-favorito { background: rgba(233, 69, 96, .2); border-color: var(--destaque); color: var(--destaque-claro); }
+.campo-marca { align-self: end; padding-bottom: .5rem; }
+.campo-marca input { width: auto; }
+.meta-obra { color: var(--roxo-claro); }
+.fase { font-size: .95rem; color: var(--suave); margin: 1rem 0 .3rem; }
+.caixa-larga { grid-column: 1 / -1; }
+input[type="date"] { color-scheme: dark; }
+
+/* Perfil e páginas públicas */
+.numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.numero { background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); padding: 1rem; text-align: center; }
+.numero strong { display: block; font-size: 1.8rem; color: var(--roxo-claro); line-height: 1.2; }
+.numero span { color: var(--suave); font-size: .8rem; text-transform: uppercase; letter-spacing: .5px; }
+.cartao-estatico:hover { transform: none; border-color: var(--linha); box-shadow: none; }
+.compartilhar { margin: 0 0 1rem; }
+.espaco-topo { margin-top: 2rem; }
+input[readonly] { color: var(--roxo-claro); }
+.painel + .caixa, .numeros + .painel { margin-top: 1rem; }
+
+/* Guias de leitura, colagem de capas e sugestão aleatória */
+.guia { list-style: none; padding: 0; margin: 1rem 0 0; counter-reset: guia; }
+.item-guia { align-items: flex-start; counter-increment: guia; }
+.item-guia-corpo { flex: 1; display: grid; gap: .4rem; }
+.item-guia-corpo > a::before { content: counter(guia) ". "; color: var(--destaque); font-weight: 700; }
+.item-guia-acoes { display: flex; gap: .3rem; align-items: center; }
+.colagem { display: flex; justify-content: center; margin: 0 0 1.2rem; }
+.colagem .capa { width: 90px; height: 135px; margin-left: -18px; box-shadow: 0 4px 14px rgba(0,0,0,.5); border-radius: 6px; }
+.colagem .capa:first-child { margin-left: 0; }
+.descricao-guia { max-width: 70ch; white-space: pre-line; margin: 0 0 1.5rem; }
+.guia-publico { list-style: none; padding: 0; display: grid; gap: .8rem; }
+.guia-publico-item { display: flex; gap: 1rem; align-items: center; }
+.guia-publico-item .capa { width: 60px; height: 90px; flex: none; }
+.guia-numero { font-weight: 800; font-size: 1.4rem; color: var(--destaque); min-width: 2ch; text-align: center; }
+.nota-guia { margin: .3rem 0 0; font-style: italic; }
+.sugestao { display: flex; gap: 1rem; align-items: center; margin: 0 0 1.2rem; }
+.sugestao-capa .capa { width: 70px; height: 105px; }
+.sugestao h2 { margin: .2rem 0; font-size: 1.15rem; }

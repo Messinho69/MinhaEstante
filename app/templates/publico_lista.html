@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import capa %}
+{% block titulo %}{{ lista['nome'] }}{% endblock %}
+{% block conteudo %}
+<div class="cabecalho-pagina">
+  <div>
+    <h1>{{ lista['nome'] }}</h1>
+    <p class="subtitulo">Guia de
+      {% if lista['perfil_publico'] %}<a href="{{ url_for('publico.perfil', token=lista['token_publico']) }}">{{ lista['dono'] }}</a>{% else %}{{ lista['dono'] }}{% endif %}
+      · {{ itens|length }} {{ 'HQ/obra' if itens|length == 1 else 'HQs/obras' }}</p>
+  </div>
+</div>
+{% if itens %}
+  <div class="colagem" aria-hidden="true">
+    {% for item in itens[:5] %}{{ capa(item) }}{% endfor %}
+  </div>
+{% endif %}
+{% if lista['descricao'] %}<p class="descricao-guia">{{ lista['descricao'] }}</p>{% endif %}
+{% if itens %}
+  <ol class="guia-publico">
+    {% for item in itens %}
+      <li class="caixa guia-publico-item">
+        <span class="guia-numero" aria-hidden="true">{{ loop.index }}</span>
+        {{ capa(item) }}
+        <div>
+          <h3>{{ item['titulo'] }}</h3>
+          <p class="meta">{{ item['autor'] or 'Autor desconhecido' }}{% if item['obra'] %} · {{ item['obra'] }}{% endif %}</p>
+          {% if item['nota_guia'] %}<p class="nota-guia">💬 {{ item['nota_guia'] }}</p>{% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ol>
+{% else %}
+  <p class="vazio">Esta lista está vazia.</p>
+{% endif %}
+{% endblock %}

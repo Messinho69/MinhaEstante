@@ -40,6 +40,24 @@ Nunca defina `FLASK_DEBUG` em produção.
 | RF07 | Busca por título (ignora maiúsculas, inclusive em letras acentuadas) e filtros por tipo, status e nota |
 | RF08 | Preenchimento do cadastro a partir do Google Books, com cadastro manual sempre disponível |
 
+### Extras inspirados no Gibizin
+
+| Função | O que faz |
+|---|---|
+| Favoritos | Marca itens com ♥ e filtra o acervo só pelos favoritos |
+| Obra, fase e publicação | Catálogo em três níveis (ex.: Lanterna Verde > Geoff Johns > encadernado), com formato e editora; página **Obras** |
+| Diário de leitura | Datas de início e fim preenchidas sozinhas ao mudar o status, mais registro manual de leituras e anotações |
+| Perfil com estatísticas | Totais por status e tipo, nota média, notas dadas e lidos no ano |
+| Perfil e listas públicos | Link compartilhável com token aleatório; só mostra nome, números, favoritos e listas liberadas. Privado dá 404 |
+
+| Guias de leitura | Listas com descrição, ordem de leitura (subir/descer), nota por item e progresso "X de N lidos"; a página pública mostra os itens numerados, com colagem de capas |
+| Ordenar o acervo | Por título, adicionados recentemente, melhor avaliados ou aleatório (lista de opções fixa no servidor) |
+| Para explorar agora | Sugestão aleatória entre os itens "quero ler" no topo do acervo |
+
+Recursos sociais (seguir pessoas, curtir, comentar) ficaram fora de propósito.
+
+Bancos criados em versões anteriores recebem as colunas novas sozinhos ao iniciar.
+
 ## Configuração (variáveis de ambiente)
 
 | Variável | Para quê | Padrão |
@@ -83,4 +101,4 @@ Os testes do catálogo usam um serviço falso, então rodam sem internet.
 - `main` guarda apenas versões que funcionam; só recebe merges de branches.
 - Cada funcionalidade nasce em `feature/<nome>` e volta para a `main` com `merge --no-ff`.
 - Mensagens de commit: `tipo(escopo): resumo (requisito)`, com tipos `feat`, `fix`, `test`, `docs` e `chore`.
-- Versões marcadas com tags (`v0.1.0`, `v0.2.0`, ...).
+- Versões marcadas com tags (`v0.1.0`, `v0.2.0`, `v0.3.0`, ...).

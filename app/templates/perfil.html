@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import bloco_estatisticas %}
+{% block titulo %}Meu perfil{% endblock %}
+{% block conteudo %}
+<div class="cabecalho-pagina">
+  <div>
+    <h1>{{ g.usuario['nome'] }}</h1>
+    <p class="subtitulo">Suas estatísticas de leitura</p>
+  </div>
+</div>
+
+{{ bloco_estatisticas(est) }}
+
+<section class="caixa">
+  <h2>Perfil público</h2>
+  <p class="meta">Com o perfil público, qualquer pessoa com o link vê seu nome, estes números, seus favoritos e as listas que você compartilhou. Status, notas, resenhas e o resto do acervo continuam só seus.</p>
+  <form method="post" action="{{ url_for('perfil.alternar_publico') }}" class="linha-inline compartilhar">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    {% if publico %}
+      <label class="campo">Link do seu perfil
+        <input type="text" readonly value="{{ url_for('publico.perfil', token=token, _external=True) }}">
+      </label>
+      <button type="submit" class="btn btn-pequeno">Tornar privado</button>
+    {% else %}
+      <p class="meta">Seu perfil é privado.</p>
+      <button type="submit" class="btn btn-pequeno btn-roxo">🔗 Tornar público</button>
+    {% endif %}
+  </form>
+</section>
+{% endblock %}

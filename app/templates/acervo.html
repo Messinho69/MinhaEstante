@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import capa, etiquetas, estrelas, barra %}
+{% from "_macros.html" import capa, etiquetas, estrelas, barra, coracao %}
 {% block titulo %}Meu acervo{% endblock %}
 {% block conteudo %}
 <div class="cabecalho-pagina">
@@ -32,11 +32,39 @@
       {% for n in range(1, 6) %}<option value="{{ n }}" {% if filtros.nota == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
     </select>
   </label>
+  {% if obras %}
+  <label class="campo">Obra
+    <select name="obra">
+      <option value="">Todas</option>
+      {% for o in obras %}<option value="{{ o }}" {% if filtros.obra == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  <label class="campo campo-marca">
+    <span><input type="checkbox" name="favoritos" value="1" {% if filtros.favoritos %}checked{% endif %}> Só favoritos ♥</span>
+  </label>
+  <label class="campo">Ordenar por
+    <select name="ordem">
+      {% for chave, (rotulo, _) in ordens.items() %}<option value="{{ chave }}" {% if ordem == chave %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+    </select>
+  </label>
   <div class="acoes">
     <button type="submit" class="btn btn-roxo">Filtrar</button>
     {% if ha_filtro %}<a class="btn btn-pequeno" href="{{ url_for('itens.acervo') }}">Limpar</a>{% endif %}
   </div>
 </form>
+
+{% if sugestao %}
+  <aside class="caixa sugestao" aria-label="Para explorar agora">
+    <div class="sugestao-capa">{{ capa(sugestao) }}</div>
+    <div>
+      <p class="meta">🎲 Para explorar agora · da sua lista “quero ler”</p>
+      <h2><a href="{{ url_for('itens.detalhe', item_id=sugestao['id']) }}">{{ sugestao['titulo'] }}</a></h2>
+      <p class="meta">{{ sugestao['autor'] or 'Autor desconhecido' }}{% if sugestao['obra'] %} · {{ sugestao['obra'] }}{% endif %}</p>
+      <a class="btn btn-pequeno" href="{{ url_for('itens.acervo', ordem=ordem) }}">Sugerir outro</a>
+    </div>
+  </aside>
+{% endif %}
 
 {% if itens %}
   <p class="meta" aria-live="polite">{{ itens|length }} {{ 'item' if itens|length == 1 else 'itens' }}</p>
@@ -44,11 +72,12 @@
     {% for item in itens %}
       <li>
         <a class="cartao-item" href="{{ url_for('itens.detalhe', item_id=item['id']) }}">
-          {{ capa(item) }}
+          <div class="capa-moldura">{{ capa(item) }}{{ coracao(item) }}</div>
           <div class="cartao-corpo">
             {{ etiquetas(item, completa=False) }}
             <h3>{{ item['titulo'] }}</h3>
             <p class="meta">{{ item['autor'] or 'Autor desconhecido' }}</p>
+            {% if item['obra'] %}<p class="meta meta-obra">{{ item['obra'] }}{% if item['fase'] %} · {{ item['fase'] }}{% endif %}</p>{% endif %}
             {{ estrelas(item) }}
             {% if item['total'] %}
               {{ barra(item) }}

@@ -13,9 +13,11 @@
       <nav class="menu" aria-label="Principal">
         {% if g.usuario %}
           <a class="btn btn-pequeno" href="{{ url_for('itens.acervo') }}">Meu acervo</a>
-          <a class="btn btn-pequeno" href="{{ url_for('listas.index') }}">📋 Minhas listas</a>
+          <a class="btn btn-pequeno" href="{{ url_for('itens.obras') }}">Obras</a>
+          <a class="btn btn-pequeno" href="{{ url_for('listas.index') }}">📋 Listas</a>
+          <a class="btn btn-pequeno" href="{{ url_for('diario.index') }}">📖 Diário</a>
           <a class="btn btn-pequeno btn-primario" href="{{ url_for('itens.novo') }}">+ Novo item</a>
-          <span class="menu-usuario">👋 Olá, <strong>{{ g.usuario['nome'] }}</strong></span>
+          <a class="menu-usuario" href="{{ url_for('perfil.index') }}">👋 <strong>{{ g.usuario['nome'] }}</strong></a>
           <form method="post" action="{{ url_for('auth.sair') }}" class="form-sair">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-leve">Sair</button>

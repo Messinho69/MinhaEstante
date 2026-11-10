@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}Obras{% endblock %}
+{% block conteudo %}
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Obras</h1>
+    <p class="subtitulo">Seu acervo em três níveis: obra, fase e publicação</p>
+  </div>
+</div>
+
+{% if obras %}
+  {% for obra, fases in obras.items() %}
+    <section class="caixa">
+      <h2><a href="{{ url_for('itens.acervo', obra=obra) }}">{{ obra }}</a></h2>
+      {% for fase, itens in fases.items() %}
+        {% if fase %}<h3 class="fase">{{ fase }}</h3>{% endif %}
+        {% for item in itens %}
+          <div class="item-da-lista">
+            <a href="{{ url_for('itens.detalhe', item_id=item['id']) }}">{{ item['titulo'] }}</a>
+            <span class="meta">{{ item['formato'] or item['tipo'] }} · {{ item['status'] }}</span>
+          </div>
+        {% endfor %}
+      {% endfor %}
+    </section>
+  {% endfor %}
+{% else %}
+  <div class="vazio">
+    <p>Nenhuma obra ainda. Informe a obra e a fase ao cadastrar ou editar um item.</p>
+    <a class="btn btn-primario" href="{{ url_for('itens.novo') }}">+ Novo item</a>
+  </div>
+{% endif %}
+{% endblock %}

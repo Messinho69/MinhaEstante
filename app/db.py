@@ -22,10 +22,53 @@ def close_db(_erro=None):
         conexao.close()
 
 
+# Colunas acrescentadas depois da v0.1.1: bancos antigos recebem por ALTER TABLE.
+COLUNAS_NOVAS = {
+    "usuario": [
+        ("perfil_publico", "INTEGER NOT NULL DEFAULT 0 CHECK (perfil_publico IN (0, 1))"),
+        ("token_publico", "TEXT"),
+    ],
+    "item": [
+        ("favorito", "INTEGER NOT NULL DEFAULT 0 CHECK (favorito IN (0, 1))"),
+        ("obra", "TEXT"),
+        ("fase", "TEXT"),
+        ("formato", "TEXT"),
+        ("editora", "TEXT"),
+    ],
+    "lista": [
+        ("publica", "INTEGER NOT NULL DEFAULT 0 CHECK (publica IN (0, 1))"),
+        ("token", "TEXT"),
+        ("descricao", "TEXT"),
+    ],
+    "item_lista": [
+        ("posicao", "INTEGER NOT NULL DEFAULT 0"),
+        ("nota", "TEXT"),
+    ],
+}
+
+
+def migrar(banco):
+    for tabela, colunas in COLUNAS_NOVAS.items():
+        existentes = {linha["name"] for linha in banco.execute(f"PRAGMA table_info({tabela})")}
+        for nome, definicao in colunas:
+            if nome not in existentes:
+                banco.execute(f"ALTER TABLE {tabela} ADD COLUMN {nome} {definicao}")
+    banco.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_usuario_token ON usuario(token_publico) "
+        "WHERE token_publico IS NOT NULL"
+    )
+    banco.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_lista_token ON lista(token) WHERE token IS NOT NULL"
+    )
+    banco.commit()
+
+
 def init_db():
-    """Cria as tabelas que ainda não existem."""
+    """Cria as tabelas que ainda não existem e atualiza as antigas."""
+    banco = get_db()
     with current_app.open_resource("schema.sql") as arquivo:
-        get_db().executescript(arquivo.read().decode("utf-8"))
+        banco.executescript(arquivo.read().decode("utf-8"))
+    migrar(banco)
 
 
 def restringir_permissoes(caminho):
