@@ -9,7 +9,7 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn --config deploy/gunicorn.conf.py "app:create_app()"
     healthCheckPath: /health
-    autoDeploy: true
+    autoDeployTrigger: commit
     envVars:
       - key: APP_ENV
         value: production
