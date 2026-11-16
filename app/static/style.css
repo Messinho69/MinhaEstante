@@ -20,6 +20,7 @@
 * { box-sizing: border-box; }
 
 body {
+  overflow-wrap: anywhere; /* títulos e nomes sem espaços não estouram a tela (RNF03) */
   margin: 0;
   background: var(--papel);
   color: var(--tinta);
@@ -257,3 +258,5 @@ input[readonly] { color: var(--roxo-claro); }
 .sugestao { display: flex; gap: 1rem; align-items: center; margin: 0 0 1.2rem; }
 .sugestao-capa .capa { width: 70px; height: 105px; }
 .sugestao h2 { margin: .2rem 0; font-size: 1.15rem; }
+
+.grade > li, .duas-colunas > *, .item-guia-corpo, .guia-publico-item > div { min-width: 0; }

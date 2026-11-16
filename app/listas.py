@@ -2,7 +2,7 @@
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from .auth import login_obrigatorio
-from .db import get_db
+from .db import get_db, id_valido
 from .perfil import novo_token
 from .itens import buscar_item
 
@@ -16,6 +16,8 @@ ORDEM_GUIA = "il.posicao, il.rowid"
 
 def buscar_lista(lista_id):
     """Devolve a lista se for do usuário logado; 404 se não existe, 403 se é de outro."""
+    if not id_valido(lista_id):
+        abort(404)
     lista = get_db().execute("SELECT * FROM lista WHERE id = ?", (lista_id,)).fetchone()
     if lista is None:
         abort(404)

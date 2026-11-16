@@ -16,6 +16,14 @@ def get_db():
     return g.db
 
 
+LIMITE_ID = 2**63 - 1  # maior inteiro que o SQLite guarda
+
+
+def id_valido(numero):
+    """False para ids que não cabem no SQLite (ex.: 99999999999999999999): viram 404, não erro 500."""
+    return isinstance(numero, int) and 0 < numero <= LIMITE_ID
+
+
 def close_db(_erro=None):
     conexao = g.pop("db", None)
     if conexao is not None:

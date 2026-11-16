@@ -3,7 +3,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 
 from . import leituras
 from .auth import login_obrigatorio
-from .db import get_db
+from .db import get_db, id_valido
 
 bp = Blueprint("itens", __name__)
 
@@ -24,6 +24,8 @@ LIMITE_RESENHA = 500
 
 def buscar_item(item_id):
     """Devolve o item se for do usuário logado; 404 se não existe, 403 se é de outro."""
+    if not id_valido(item_id):
+        abort(404)
     item = get_db().execute("SELECT * FROM item WHERE id = ?", (item_id,)).fetchone()
     if item is None:
         abort(404)

@@ -5,7 +5,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 
 from . import leituras
 from .auth import login_obrigatorio
-from .db import get_db
+from .db import get_db, id_valido
 from .itens import buscar_item
 
 bp = Blueprint("diario", __name__)
@@ -70,6 +70,8 @@ def registrar(item_id):
 @bp.route("/leituras/<int:leitura_id>/excluir", methods=("POST",))
 @login_obrigatorio
 def excluir(leitura_id):
+    if not id_valido(leitura_id):
+        abort(404)
     banco = get_db()
     leitura = banco.execute(
         "SELECT l.id, l.item_id, i.usuario_id FROM leitura l JOIN item i ON i.id = l.item_id "
