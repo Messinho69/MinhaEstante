@@ -11,10 +11,10 @@ services:
     container_name: minha_estante_web
     restart: always
     environment:
-      - SECRET_KEY=${SECRET_KEY:-chave-producao-super-segura-2026}
-      - FLASK_ENV=production
-      - DATABASE_URL=sqlite:////app/instance/minha_estante.db
-      - GOOGLE_BOOKS_API_KEY=${GOOGLE_BOOKS_API_KEY}
+      APP_ENV: production
+      SECRET_KEY: ${SECRET_KEY:?Defina SECRET_KEY no arquivo .env}
+      DATABASE: /app/instance/minha_estante.db
+      GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
     volumes:
       - db_data:/app/instance
     expose:

@@ -1,0 +1,28 @@
+# Segredos e configurações locais
+.env
+.env.*
+!.env.example
+
+# Bancos e dados locais
+*.db
+*.sqlite
+*.sqlite3
+instance/
+backups/
+
+# Ambientes Python e arquivos gerados
+venv/
+.venv/
+Scripts/
+Lib/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE e sistema operacional
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

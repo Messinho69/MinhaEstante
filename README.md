@@ -97,12 +97,16 @@ python -m unittest discover -s tests -v
 
 Os testes do catálogo usam um serviço falso, então rodam sem internet.
 
-## Publicação e backup (Etapa 7)
+## Publicação na internet (Render)
 
-O passo a passo para uma VM Linux (nginx + gunicorn + HTTPS + firewall) está em `deploy/ROTEIRO.md`.
-Backup manual: `python deploy/backup.py --banco instance/hqs.db --destino backups/`.
+O projeto pode ser hospedado no Render sem deixar seu computador ligado. O arquivo de configuração está em `deploy/render.yaml`; ao criar um Blueprint no Render, selecione esse caminho no campo **Blueprint Path**. O serviço faz deploy automático a cada atualização da branch `main`.
+
+A configuração usa SQLite em um disco persistente montado em `/var/data`. Por isso, o serviço está configurado no plano pago de menor porte do Render (o plano gratuito não aceita disco persistente). Confira os preços atuais antes de criar o serviço. O endpoint `/health` verifica se a aplicação e o banco estão respondendo.
+
+O roteiro detalhado do Render está em `deploy/RENDER.md`. O roteiro de VM Linux (alternativa, não necessária para o Render) permanece em `deploy/ROTEIRO.md`.
+
+Backup manual local: `python deploy/backup.py --banco instance/hqs.db --destino backups/`.
 Restauração: `python deploy/restaurar.py backups/ARQUIVO.db --banco instance/hqs.db` (com o servidor parado).
-De outro computador, `bash deploy/verificar_rede.sh hqs.lab.local` confere a comunicação (14 verificações).
 
 ## Fluxo de trabalho no Git
 

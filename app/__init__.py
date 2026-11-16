@@ -50,6 +50,12 @@ def create_app(config=None):
 
     db.init_app(app)
 
+    @app.get("/health")
+    def health_check():
+        """Endpoint usado pela hospedagem para verificar app e conexão com SQLite."""
+        db.get_db().execute("SELECT 1").fetchone()
+        return {"status": "ok"}, 200
+
     # --- Proteção contra CSRF (RNF01) -------------------------------------
     def csrf_token():
         if "_csrf" not in session:

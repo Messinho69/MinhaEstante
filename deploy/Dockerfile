@@ -7,7 +7,8 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     FLASK_APP=app.py \
-    FLASK_ENV=production
+    APP_ENV=production \
+    DATABASE=/app/instance/minha_estante.db
 
 # Diretório de trabalho na imagem
 WORKDIR /app
