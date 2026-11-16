@@ -10,7 +10,7 @@ e Administração de Serviços Web. Versão atual: **0.1.0** (primeira versão e
 
 ```bash
 python -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
+source venv/bin/activate          # Windows: venv\\Scripts\\activate
 pip install -r requirements.txt
 python run.py
 ```
@@ -49,7 +49,6 @@ Nunca defina `FLASK_DEBUG` em produção.
 | Diário de leitura | Datas de início e fim preenchidas sozinhas ao mudar o status, mais registro manual de leituras e anotações |
 | Perfil com estatísticas | Totais por status e tipo, nota média, notas dadas e lidos no ano |
 | Perfil e listas públicos | Link compartilhável com token aleatório; só mostra nome, números, favoritos e listas liberadas. Privado dá 404 |
-
 | Guias de leitura | Listas com descrição, ordem de leitura (subir/descer), nota por item e progresso "X de N lidos"; a página pública mostra os itens numerados, com colagem de capas |
 | Ordenar o acervo | Por título, adicionados recentemente, melhor avaliados ou aleatório (lista de opções fixa no servidor) |
 | Para explorar agora | Sugestão aleatória entre os itens "quero ler" no topo do acervo |
@@ -85,8 +84,8 @@ app/
 ├── catalogo.py        rota JSON de busca no catálogo (controller)
 ├── services/catalogo.py   integração isolada com o Google Books
 ├── templates/, static/    telas HTML, CSS e JavaScript (view)
-tests/                 testes automatizados (unittest, 232 testes)
-deploy/                arquivos de publicação: nginx, gunicorn (systemd), firewall, backup e roteiro
+tests/                 testes automatizados (unittest)
+deploy/                arquivos de publicação e operação
 ```
 
 ## Testes
@@ -97,13 +96,17 @@ python -m unittest discover -s tests -v
 
 Os testes do catálogo usam um serviço falso, então rodam sem internet.
 
-## Publicação na internet (Render)
+## Publicação gratuita no PythonAnywhere
 
-O projeto pode ser hospedado no Render sem deixar seu computador ligado. O arquivo de configuração está em `deploy/render.yaml`; ao criar um Blueprint no Render, selecione esse caminho no campo **Blueprint Path**. O serviço faz deploy automático a cada atualização da branch `main`.
+O projeto é compatível com o plano Beginner gratuito do PythonAnywhere. O roteiro completo, incluindo criação do ambiente virtual, configuração WSGI, banco SQLite fora da pasta do repositório e atualização do site, está em [deploy/PYTHONANYWHERE.md](deploy/PYTHONANYWHERE.md).
 
-A configuração usa SQLite em um disco persistente montado em `/var/data`. Por isso, o serviço está configurado no plano pago de menor porte do Render (o plano gratuito não aceita disco persistente). Confira os preços atuais antes de criar o serviço. O endpoint `/health` verifica se a aplicação e o banco estão respondendo.
+**Limitações do plano gratuito:** 512 MiB de armazenamento, uma aplicação web com um worker e validade de um mês por vez, que precisa ser renovada manualmente no painel. Acesso de saída à internet é limitado a uma lista de permissões. Consulte os [limites oficiais](https://help.pythonanywhere.com/pages/FreeAccountsFeatures/) e a [lista de domínios permitidos](https://www.pythonanywhere.com/whitelist/).
 
-O roteiro detalhado do Render está em `deploy/RENDER.md`. O roteiro de VM Linux (alternativa, não necessária para o Render) permanece em `deploy/ROTEIRO.md`.
+A aplicação usa uma base SQLite nova em `/home/SEU-USUARIO/data/minha_estante.db`; não usa os bancos de desenvolvimento que possam estar dentro do repositório.
+
+## Outras opções de publicação
+
+O roteiro do Render permanece em [deploy/RENDER.md](deploy/RENDER.md). Ele usa um disco persistente e, portanto, requer um plano pago do Render. O roteiro de VM Linux está em [deploy/ROTEIRO.md](deploy/ROTEIRO.md).
 
 Backup manual local: `python deploy/backup.py --banco instance/hqs.db --destino backups/`.
 Restauração: `python deploy/restaurar.py backups/ARQUIVO.db --banco instance/hqs.db` (com o servidor parado).
@@ -112,5 +115,5 @@ Restauração: `python deploy/restaurar.py backups/ARQUIVO.db --banco instance/h
 
 - `main` guarda apenas versões que funcionam; só recebe merges de branches.
 - Cada funcionalidade nasce em `feature/<nome>` e volta para a `main` com `merge --no-ff`.
-- Mensagens de commit: `tipo(escopo): resumo (requisito)`, com tipos `feat`, `fix`, `test`, `docs` e `chore`.
+- Mensagens de commit: `tipo(escopo): resumo (requisito)`, com tipos `feat`, `fix`, `test` e `chore`.
 - Versões marcadas com tags (`v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0`, ...).
