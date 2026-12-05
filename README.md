@@ -86,22 +86,3 @@ python -m unittest discover -s tests
 ```
 
 Os testes do catálogo usam um serviço falso e rodam sem internet.
-
-## Publicação completa e backup (opcional)
-
-- Instalação com nginx, HTTPS, gunicorn e firewall: `deploy/ROTEIRO.md`.
-- Backup: `python deploy/backup.py --banco instance/hqs.db --destino backups/`.
-- Restauração, com o servidor parado: `python deploy/restaurar.py backups/ARQUIVO.db --banco instance/hqs.db`.
-
-## Estrutura
-
-```
-app/        código da aplicação (rotas, banco, serviços, templates e estáticos)
-tests/      testes automatizados (232)
-deploy/     modo rede, nginx, gunicorn, firewall, backup e roteiros
-```
-
-## Git
-
-`main` só recebe merges (`--no-ff`) de branches `feat/` e `fix/`. Commits no formato
-`tipo(escopo): resumo (requisito)`, e versões marcadas com tags (`v0.1.0` a `v0.4.1`).
