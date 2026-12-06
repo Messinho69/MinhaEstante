@@ -4,20 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Início{% endblock %} · Minha Estante</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
   <header class="topo">
     <div class="topo-interno">
       <a class="marca" href="{{ url_for('auth.inicio') }}"><span aria-hidden="true">📚</span><span>Minha Estante</span></a>
       <nav class="menu" aria-label="Principal">
         {% if g.usuario %}
-          <a class="btn btn-pequeno" href="{{ url_for('itens.acervo') }}">Meu acervo</a>
-          <a class="btn btn-pequeno" href="{{ url_for('itens.obras') }}">Obras</a>
-          <a class="btn btn-pequeno" href="{{ url_for('listas.index') }}">📋 Listas</a>
-          <a class="btn btn-pequeno" href="{{ url_for('diario.index') }}">📖 Diário</a>
-          <a class="btn btn-pequeno btn-primario" href="{{ url_for('itens.novo') }}">+ Novo item</a>
-          <a class="menu-usuario" href="{{ url_for('perfil.index') }}">👋 <strong>{{ g.usuario['nome'] }}</strong></a>
+          <a class="btn btn-pequeno" href="{{ url_for('itens.acervo') }}" {% if request.endpoint == 'itens.acervo' %}aria-current="page"{% endif %}>Meu acervo</a>
+          <a class="btn btn-pequeno" href="{{ url_for('itens.obras') }}" {% if request.endpoint == 'itens.obras' %}aria-current="page"{% endif %}>Obras</a>
+          <a class="btn btn-pequeno" href="{{ url_for('listas.index') }}" {% if request.endpoint == 'listas.index' %}aria-current="page"{% endif %}><span aria-hidden="true">📋</span> Listas</a>
+          <a class="btn btn-pequeno" href="{{ url_for('diario.index') }}" {% if request.endpoint == 'diario.index' %}aria-current="page"{% endif %}><span aria-hidden="true">📖</span> Diário</a>
+          <a class="btn btn-pequeno btn-primario" href="{{ url_for('itens.novo') }}"><span aria-hidden="true">+</span> Novo item</a>
+          <a class="menu-usuario" href="{{ url_for('perfil.index') }}"><span aria-hidden="true">👋</span> <strong>{{ g.usuario['nome'] }}</strong></a>
           <form method="post" action="{{ url_for('auth.sair') }}" class="form-sair">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-leve">Sair</button>
@@ -30,10 +32,10 @@
     </div>
   </header>
 
-  <main class="conteudo">
+  <main id="conteudo" class="conteudo" tabindex="-1">
     {% with mensagens = get_flashed_messages(with_categories=true) %}
       {% for categoria, texto in mensagens %}
-        <p class="aviso aviso-{{ categoria }}" role="status">{{ texto }}</p>
+        <p class="aviso aviso-{{ categoria }}" role="{{ 'alert' if categoria == 'erro' else 'status' }}">{{ texto }}</p>
       {% endfor %}
     {% endwith %}
     {% block conteudo %}{% endblock %}

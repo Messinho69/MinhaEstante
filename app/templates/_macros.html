@@ -3,7 +3,7 @@
 
 {% macro capa(item, grande=False) -%}
   {% if item['capa_url'] -%}
-    <img class="capa{% if grande %} capa-grande{% endif %}" src="{{ item['capa_url'] }}" alt="Capa de {{ item['titulo'] }}" loading="lazy" referrerpolicy="no-referrer">
+    <img class="capa{% if grande %} capa-grande{% endif %}" src="{{ item['capa_url'] }}" alt="Capa de {{ item['titulo'] }}" loading="lazy" decoding="async" referrerpolicy="no-referrer">
   {%- else -%}
     <div class="capa capa-vazia{% if grande %} capa-grande{% endif %}" aria-hidden="true">{{ ICONES.get(item['tipo'], '📚') }}</div>
   {%- endif %}
@@ -30,7 +30,7 @@
 
 {% macro barra(item, detalhe=False) -%}
   {% if item['total'] %}
-    <progress class="barra{% if detalhe %} barra-detalhe{% endif %}" value="{{ item['progresso'] }}" max="{{ item['total'] }}" aria-label="Progresso">{{ progresso_percentual(item) }}%</progress>
+    <progress class="barra{% if detalhe %} barra-detalhe{% endif %}" value="{{ item['progresso'] }}" max="{{ item['total'] }}" aria-label="Progresso de leitura de {{ item['titulo'] }}">{{ progresso_percentual(item) }}%</progress>
   {% endif %}
 {%- endmacro %}
 

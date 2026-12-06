@@ -41,7 +41,7 @@
   </label>
   {% endif %}
   <label class="campo campo-marca">
-    <span><input type="checkbox" name="favoritos" value="1" {% if filtros.favoritos %}checked{% endif %}> Só favoritos ♥</span>
+    <span><input type="checkbox" name="favoritos" value="1" {% if filtros.favoritos %}checked{% endif %}> Só favoritos <span aria-hidden="true">♥</span></span>
   </label>
   <label class="campo">Ordenar por
     <select name="ordem">
@@ -58,7 +58,7 @@
   <aside class="caixa sugestao" aria-label="Para explorar agora">
     <div class="sugestao-capa">{{ capa(sugestao) }}</div>
     <div>
-      <p class="meta">🎲 Para explorar agora · da sua lista “quero ler”</p>
+      <p class="meta"><span aria-hidden="true">🎲</span> Para explorar agora · da sua lista “quero ler”</p>
       <h2><a href="{{ url_for('itens.detalhe', item_id=sugestao['id']) }}">{{ sugestao['titulo'] }}</a></h2>
       <p class="meta">{{ sugestao['autor'] or 'Autor desconhecido' }}{% if sugestao['obra'] %} · {{ sugestao['obra'] }}{% endif %}</p>
       <a class="btn btn-pequeno" href="{{ url_for('itens.acervo', ordem=ordem) }}">Sugerir outro</a>
@@ -92,7 +92,7 @@
   <p class="vazio">Nenhum item encontrado com esses filtros.</p>
 {% else %}
   <div class="vazio">
-  <p>📦 Seu acervo está vazio. Cadastre o primeiro item para começar.</p>
+  <p><span aria-hidden="true">📦</span> Seu acervo está vazio. Cadastre o primeiro item para começar.</p>
   <a class="btn btn-primario" href="{{ url_for('itens.novo') }}">+ Cadastrar item</a>
 </div>
 {% endif %}

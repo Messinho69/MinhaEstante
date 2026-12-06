@@ -25,7 +25,7 @@
         <div>
           <h3>{{ item['titulo'] }}</h3>
           <p class="meta">{{ item['autor'] or 'Autor desconhecido' }}{% if item['obra'] %} · {{ item['obra'] }}{% endif %}</p>
-          {% if item['nota_guia'] %}<p class="nota-guia">💬 {{ item['nota_guia'] }}</p>{% endif %}
+          {% if item['nota_guia'] %}<p class="nota-guia"><span aria-hidden="true">💬</span> {{ item['nota_guia'] }}</p>{% endif %}
         </div>
       </li>
     {% endfor %}

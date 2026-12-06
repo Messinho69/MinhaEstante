@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import bloco_estatisticas, cartao_publico, capa %}
+{% from "_macros.html" import bloco_estatisticas, cartao_publico %}
 {% block titulo %}Perfil de {{ dono['nome'] }}{% endblock %}
 {% block conteudo %}
 <div class="cabecalho-pagina">
@@ -11,7 +11,7 @@
 
 {{ bloco_estatisticas(est) }}
 
-<h2>Favoritos ♥</h2>
+<h2>Favoritos <span aria-hidden="true">♥</span></h2>
 {% if favoritos %}
   <ul class="grade">{% for item in favoritos %}{{ cartao_publico(item) }}{% endfor %}</ul>
 {% else %}

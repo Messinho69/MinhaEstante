@@ -17,7 +17,7 @@
     {% if item['sinopse'] %}<p class="sinopse">{{ item['sinopse'] }}</p>{% endif %}
     <form method="post" action="{{ url_for('itens.alternar_favorito', item_id=item['id']) }}" class="form-inline">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <button type="submit" class="btn {% if item['favorito'] %}btn-favorito{% endif %}" aria-pressed="{{ 'true' if item['favorito'] else 'false' }}">{{ '♥ Favorito' if item['favorito'] else '♡ Favoritar' }}</button>
+      <button type="submit" class="btn {% if item['favorito'] %}btn-favorito{% endif %}" aria-pressed="{{ 'true' if item['favorito'] else 'false' }}"><span aria-hidden="true">{{ '♥' if item['favorito'] else '♡' }}</span> {{ 'Favorito' if item['favorito'] else 'Favoritar' }}</button>
     </form>
   </div>
 </section>

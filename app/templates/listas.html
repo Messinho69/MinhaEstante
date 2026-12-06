@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% from "_macros.html" import capa %}
 {% block titulo %}Minhas listas{% endblock %}
 {% block conteudo %}
 <div class="cabecalho-pagina">
@@ -46,7 +45,7 @@
           <button type="submit" class="btn btn-pequeno">Tornar privada</button>
         {% else %}
           <p class="meta">Privada: só você vê.</p>
-          <button type="submit" class="btn btn-pequeno btn-roxo">🔗 Compartilhar por link</button>
+          <button type="submit" class="btn btn-pequeno btn-roxo"><span aria-hidden="true">🔗</span> Compartilhar por link</button>
         {% endif %}
       </form>
       <form method="post" action="{{ url_for('listas.editar_descricao', lista_id=selecionada['id']) }}" class="formulario">
@@ -57,7 +56,7 @@
         <div><button type="submit" class="btn btn-pequeno">Salvar descrição</button></div>
       </form>
       {% if itens %}
-        <p class="meta">📖 {{ lidos }} de {{ itens|length }} lidos</p>
+        <p class="meta"><span aria-hidden="true">📖</span> {{ lidos }} de {{ itens|length }} lidos</p>
         <progress class="barra" value="{{ lidos }}" max="{{ itens|length }}" aria-label="Guia lido"></progress>
         <ol class="guia">
         {% for item in itens %}
