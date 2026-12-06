@@ -1,4 +1,5 @@
 """Regras do diário de leitura (sem rotas, para o módulo de itens poder usá-las)."""
+
 from datetime import date
 
 

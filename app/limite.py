@@ -4,6 +4,7 @@ As contagens ficam no próprio banco, então valem para todos os processos do se
 (o gunicorn costuma rodar vários). Cada tentativa vira uma linha, e só contam as que
 caem dentro da janela de tempo da regra.
 """
+
 import time
 
 from flask import request
@@ -29,10 +30,14 @@ def ip_do_cliente():
 
 def excedeu(chave, regra):
     maximo, janela = regra
-    total = get_db().execute(
-        "SELECT COUNT(*) FROM tentativa WHERE chave = ? AND criado_em > ?",
-        (chave, agora() - janela),
-    ).fetchone()[0]
+    total = (
+        get_db()
+        .execute(
+            "SELECT COUNT(*) FROM tentativa WHERE chave = ? AND criado_em > ?",
+            (chave, agora() - janela),
+        )
+        .fetchone()[0]
+    )
     return total >= maximo
 
 

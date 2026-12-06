@@ -1,4 +1,5 @@
 """Diário de leitura: quando cada item começou e terminou de ser lido."""
+
 from datetime import date
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
@@ -23,12 +24,16 @@ def _data(texto):
 @bp.route("/diario")
 @login_obrigatorio
 def index():
-    registros = get_db().execute(
-        "SELECT l.id, l.inicio, l.fim, l.anotacao, i.id AS item_id, i.titulo, i.tipo, i.capa_url "
-        "FROM leitura l JOIN item i ON i.id = l.item_id WHERE i.usuario_id = ? "
-        "ORDER BY COALESCE(l.fim, l.inicio) DESC, l.id DESC",
-        (g.usuario["id"],),
-    ).fetchall()
+    registros = (
+        get_db()
+        .execute(
+            "SELECT l.id, l.inicio, l.fim, l.anotacao, i.id AS item_id, i.titulo, i.tipo, i.capa_url "
+            "FROM leitura l JOIN item i ON i.id = l.item_id WHERE i.usuario_id = ? "
+            "ORDER BY COALESCE(l.fim, l.inicio) DESC, l.id DESC",
+            (g.usuario["id"],),
+        )
+        .fetchall()
+    )
     return render_template("diario.html", registros=registros)
 
 
@@ -74,8 +79,7 @@ def excluir(leitura_id):
         abort(404)
     banco = get_db()
     leitura = banco.execute(
-        "SELECT l.id, l.item_id, i.usuario_id FROM leitura l JOIN item i ON i.id = l.item_id "
-        "WHERE l.id = ?",
+        "SELECT l.id, l.item_id, i.usuario_id FROM leitura l JOIN item i ON i.id = l.item_id WHERE l.id = ?",
         (leitura_id,),
     ).fetchone()
     if leitura is None:

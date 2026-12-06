@@ -4,6 +4,7 @@ Só aparece o que foi liberado: números, favoritos e listas marcadas como públ
 notas, resenhas e o restante do acervo continuam privados. Perfil ou lista privados dão 404,
 igual a um endereço que não existe.
 """
+
 from flask import Blueprint, abort, render_template
 
 from . import estatisticas

@@ -1,4 +1,5 @@
 """Números do acervo de uma pessoa (usados no perfil privado e no perfil público)."""
+
 from . import leituras
 
 
@@ -9,9 +10,7 @@ def calcular(banco, usuario_id):
         ).fetchall()
     )
     por_tipo = dict(
-        banco.execute(
-            "SELECT tipo, COUNT(*) FROM item WHERE usuario_id = ? GROUP BY tipo", (usuario_id,)
-        ).fetchall()
+        banco.execute("SELECT tipo, COUNT(*) FROM item WHERE usuario_id = ? GROUP BY tipo", (usuario_id,)).fetchall()
     )
     notas = dict(
         banco.execute(

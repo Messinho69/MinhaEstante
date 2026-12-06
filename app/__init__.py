@@ -1,4 +1,5 @@
 """Fábrica da aplicação Flask (camada de configuração do MVC)."""
+
 import hmac
 import secrets
 
@@ -27,9 +28,7 @@ def _garantir_chave_secreta(app):
             'Para gerar uma: python -c "import secrets; print(secrets.token_hex(32))"'
         )
     if chave == CHAVE_DE_DESENVOLVIMENTO or len(chave) < TAMANHO_MINIMO_DA_CHAVE:
-        raise RuntimeError(
-            f"SECRET_KEY fraca: use pelo menos {TAMANHO_MINIMO_DA_CHAVE} caracteres aleatórios."
-        )
+        raise RuntimeError(f"SECRET_KEY fraca: use pelo menos {TAMANHO_MINIMO_DA_CHAVE} caracteres aleatórios.")
 
 
 def create_app(config=None):
@@ -44,7 +43,7 @@ def create_app(config=None):
     if saltos > 0:
         # Atrás de um proxy, request.remote_addr e request.is_secure vêm dos cabeçalhos
         # X-Forwarded-*. Só confie neles se houver mesmo um proxy seu à frente.
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=saltos, x_proto=saltos, x_host=saltos)
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=saltos, x_proto=saltos, x_host=saltos)  # type: ignore[method-assign]
 
     from . import db
 
@@ -84,9 +83,7 @@ def create_app(config=None):
             "script-src 'self'; style-src 'self'; form-action 'self'; "
             "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
         )
-        cabecalhos["Permissions-Policy"] = (
-            "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-        )
+        cabecalhos["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
         cabecalhos["Cross-Origin-Opener-Policy"] = "same-origin"
         cabecalhos["Cross-Origin-Resource-Policy"] = "same-origin"
         if request.endpoint != "static":

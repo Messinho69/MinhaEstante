@@ -1,10 +1,11 @@
 """Listas personalizadas (RF06)."""
+
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from .auth import login_obrigatorio
 from .db import get_db, id_valido
-from .perfil import novo_token
 from .itens import buscar_item
+from .perfil import novo_token
 
 bp = Blueprint("listas", __name__)
 
@@ -52,9 +53,7 @@ def index():
             (selecionada["id"],),
         ).fetchall()
     lidos = sum(1 for i in itens if i["status"] == "lido")
-    return render_template(
-        "listas.html", listas=listas, selecionada=selecionada, itens=itens, lidos=lidos
-    )
+    return render_template("listas.html", listas=listas, selecionada=selecionada, itens=itens, lidos=lidos)
 
 
 @bp.route("/listas/nova", methods=("POST",))
@@ -78,9 +77,7 @@ def nova():
         flash(erro, "erro")
         return redirect(url_for("listas.index"))
 
-    cursor = banco.execute(
-        "INSERT INTO lista (usuario_id, nome) VALUES (?, ?)", (g.usuario["id"], nome)
-    )
+    cursor = banco.execute("INSERT INTO lista (usuario_id, nome) VALUES (?, ?)", (g.usuario["id"], nome))
     banco.commit()
     flash("Lista criada.", "ok")
     return redirect(url_for("listas.index", id=cursor.lastrowid))
@@ -144,9 +141,7 @@ def remover_item(lista_id, item_id):
     lista = buscar_lista(lista_id)
     item = buscar_item(item_id)
     banco = get_db()
-    banco.execute(
-        "DELETE FROM item_lista WHERE lista_id = ? AND item_id = ?", (lista["id"], item["id"])
-    )
+    banco.execute("DELETE FROM item_lista WHERE lista_id = ? AND item_id = ?", (lista["id"], item["id"]))
     banco.commit()
     if request.form.get("voltar") == "item":
         return redirect(url_for("itens.detalhe", item_id=item["id"]))

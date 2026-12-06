@@ -1,4 +1,5 @@
 """Busca de obras no catálogo externo, usada no cadastro de itens (RF08)."""
+
 from flask import Blueprint, current_app, g, jsonify, request
 
 from . import limite

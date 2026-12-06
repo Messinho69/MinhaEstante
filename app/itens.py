@@ -1,4 +1,7 @@
 """Itens do acervo: cadastro, edição, exclusão (RF02) e status (RF03)."""
+
+import sqlite3
+
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from . import leituras
@@ -13,7 +16,7 @@ STATUS = ("quero ler", "lendo", "lido")
 FORMATOS = ("mensal", "encadernado", "republicação", "edição brasileira", "edição original", "mangá", "independente")
 # Ordenações do acervo: chave -> (rótulo, trecho fixo de SQL; nunca vem do usuário).
 ORDENS = {
-    "titulo": ("Título (A–Z)", "minusculas(titulo)"),
+    "titulo": ("Título (A-Z)", "minusculas(titulo)"),
     "recentes": ("Adicionados recentemente", "id DESC"),
     "nota": ("Melhor avaliados", "nota IS NULL, nota DESC, minusculas(titulo)"),
     "aleatorio": ("Aleatório", "RANDOM()"),
@@ -150,8 +153,8 @@ def acervo():
         ordem = "titulo"
 
     condicoes = ["usuario_id = ?"]
-    parametros = [g.usuario["id"]]
-    filtros = {"q": busca, "tipo": "", "status": "", "nota": "", "obra": "", "favoritos": ""}
+    parametros: list[object] = [g.usuario["id"]]
+    filtros: dict[str, object] = {"q": busca, "tipo": "", "status": "", "nota": "", "obra": "", "favoritos": ""}
 
     if busca:
         # Parte do nome, sem diferenciar maiúsculas; % e _ digitados valem como texto comum.
@@ -187,8 +190,7 @@ def acervo():
     obras = [
         linha["obra"]
         for linha in banco.execute(
-            "SELECT DISTINCT obra FROM item WHERE usuario_id = ? AND obra IS NOT NULL "
-            "ORDER BY minusculas(obra)",
+            "SELECT DISTINCT obra FROM item WHERE usuario_id = ? AND obra IS NOT NULL ORDER BY minusculas(obra)",
             (g.usuario["id"],),
         )
     ]
@@ -196,8 +198,7 @@ def acervo():
     sugestao = None
     if not ha_filtro:
         sugestao = banco.execute(
-            "SELECT * FROM item WHERE usuario_id = ? AND status = 'quero ler' "
-            "ORDER BY RANDOM() LIMIT 1",
+            "SELECT * FROM item WHERE usuario_id = ? AND status = 'quero ler' ORDER BY RANDOM() LIMIT 1",
             (g.usuario["id"],),
         ).fetchone()
     return render_template(
@@ -218,12 +219,16 @@ def acervo():
 @login_obrigatorio
 def obras():
     """Catálogo em três níveis: obra > fase > publicação (itens do usuário)."""
-    linhas = get_db().execute(
-        "SELECT * FROM item WHERE usuario_id = ? AND obra IS NOT NULL "
-        "ORDER BY minusculas(obra), minusculas(COALESCE(fase, '')), minusculas(titulo)",
-        (g.usuario["id"],),
-    ).fetchall()
-    agrupadas = {}
+    linhas = (
+        get_db()
+        .execute(
+            "SELECT * FROM item WHERE usuario_id = ? AND obra IS NOT NULL "
+            "ORDER BY minusculas(obra), minusculas(COALESCE(fase, '')), minusculas(titulo)",
+            (g.usuario["id"],),
+        )
+        .fetchall()
+    )
+    agrupadas: dict[str, dict[str, list[sqlite3.Row]]] = {}
     for item in linhas:
         fases = agrupadas.setdefault(item["obra"], {})
         fases.setdefault(item["fase"] or "", []).append(item)
@@ -351,9 +356,7 @@ def definir_status(item_id):
     banco = get_db()
     if status == "lido" and item["total"]:
         # Quem terminou de ler não fica com progresso incompleto.
-        banco.execute(
-            "UPDATE item SET status = ?, progresso = total WHERE id = ?", (status, item_id)
-        )
+        banco.execute("UPDATE item SET status = ?, progresso = total WHERE id = ?", (status, item_id))
     else:
         banco.execute("UPDATE item SET status = ? WHERE id = ?", (status, item_id))
     leituras.sincronizar(banco, item_id, item["status"], status)
@@ -397,9 +400,7 @@ def registrar_progresso(item_id):
         status = "lendo"  # começou a ler
 
     banco = get_db()
-    banco.execute(
-        "UPDATE item SET progresso = ?, status = ? WHERE id = ?", (valor, status, item_id)
-    )
+    banco.execute("UPDATE item SET progresso = ?, status = ? WHERE id = ?", (valor, status, item_id))
     leituras.sincronizar(banco, item_id, item["status"], status)
     banco.commit()
     flash("Progresso salvo.", "ok")

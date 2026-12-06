@@ -1,4 +1,5 @@
 """Perfil com estatísticas e a opção de torná-lo público (inspirado no Gibizin)."""
+
 import secrets
 
 from flask import Blueprint, flash, g, redirect, render_template, url_for

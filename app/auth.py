@@ -1,4 +1,5 @@
 """Cadastro, login e logout (RF01)."""
+
 import functools
 import re
 import sqlite3
@@ -36,6 +37,7 @@ def _bloqueado(modelo, regra, **contexto):
     resposta.headers["Retry-After"] = str(regra[1])
     return resposta
 
+
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 SENHA_MINIMA = 8
 
@@ -46,9 +48,7 @@ def carregar_usuario():
     g.usuario = None
     usuario_id = session.get("usuario_id")
     if usuario_id is not None:
-        g.usuario = get_db().execute(
-            "SELECT id, nome, email FROM usuario WHERE id = ?", (usuario_id,)
-        ).fetchone()
+        g.usuario = get_db().execute("SELECT id, nome, email FROM usuario WHERE id = ?", (usuario_id,)).fetchone()
 
 
 def login_obrigatorio(view):
@@ -128,20 +128,14 @@ def entrar():
         ip = limite.ip_do_cliente()
         chave_conta = f"login:{ip}:{email[:120]}"
         chave_ip = f"login-ip:{ip}"
-        if limite.excedeu(chave_conta, limite.LOGIN_POR_CONTA) or limite.excedeu(
-            chave_ip, limite.LOGIN_POR_IP
-        ):
+        if limite.excedeu(chave_conta, limite.LOGIN_POR_CONTA) or limite.excedeu(chave_ip, limite.LOGIN_POR_IP):
             current_app.logger.warning("Login bloqueado por excesso de tentativas (ip %s)", ip)
             return _bloqueado("entrar.html", limite.LOGIN_POR_CONTA, email=email, erro=MENSAGEM_LIMITE)
 
-        usuario = get_db().execute(
-            "SELECT id, senha_hash FROM usuario WHERE email = ?", (email,)
-        ).fetchone()
+        usuario = get_db().execute("SELECT id, senha_hash FROM usuario WHERE email = ?", (email,)).fetchone()
 
         # Sempre confere um hash (o falso, se o e-mail não existe): o tempo é o mesmo nos dois casos.
-        conferiu = check_password_hash(
-            usuario["senha_hash"] if usuario else HASH_FALSO, senha[:SENHA_MAXIMA]
-        )
+        conferiu = check_password_hash(usuario["senha_hash"] if usuario else HASH_FALSO, senha[:SENHA_MAXIMA])
 
         # Mesma mensagem para e-mail inexistente e senha errada (RF01).
         if usuario is None or not conferiu or len(senha) > SENHA_MAXIMA:

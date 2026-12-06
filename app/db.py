@@ -1,4 +1,6 @@
 """Acesso ao banco SQLite: uma conexão por requisição."""
+
+import contextlib
 import os
 import sqlite3
 
@@ -62,29 +64,24 @@ def migrar(banco):
             if nome not in existentes:
                 banco.execute(f"ALTER TABLE {tabela} ADD COLUMN {nome} {definicao}")
     banco.execute(
-        "CREATE UNIQUE INDEX IF NOT EXISTS idx_usuario_token ON usuario(token_publico) "
-        "WHERE token_publico IS NOT NULL"
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_usuario_token ON usuario(token_publico) WHERE token_publico IS NOT NULL"
     )
-    banco.execute(
-        "CREATE UNIQUE INDEX IF NOT EXISTS idx_lista_token ON lista(token) WHERE token IS NOT NULL"
-    )
+    banco.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_lista_token ON lista(token) WHERE token IS NOT NULL")
     banco.commit()
 
 
 def init_db():
     """Cria as tabelas que ainda não existem e atualiza as antigas."""
     banco = get_db()
-    with current_app.open_resource("schema.sql") as arquivo:
-        banco.executescript(arquivo.read().decode("utf-8"))
+    with current_app.open_resource("schema.sql", mode="r", encoding="utf-8") as arquivo:
+        banco.executescript(arquivo.read())
     migrar(banco)
 
 
 def restringir_permissoes(caminho):
     """Só o usuário que roda o servidor lê e grava o arquivo do banco (modo 600)."""
-    try:
-        os.chmod(caminho, 0o600)
-    except OSError:
-        pass  # sistemas sem permissões Unix (Windows) ou banco em memória
+    with contextlib.suppress(OSError):
+        os.chmod(caminho, 0o600)  # sistemas sem permissões Unix (Windows) ou banco em memória
 
 
 def init_app(app):
