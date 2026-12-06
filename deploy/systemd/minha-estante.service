@@ -1,0 +1,16 @@
+[Unit]
+Description=Minha Estante - Servico Web Gunicorn
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/minha-estante
+Environment="PATH=/var/www/minha-estante/venv/bin"
+EnvironmentFile=/var/www/minha-estante/.env
+ExecStart=/var/www/minha-estante/venv/bin/gunicorn --config deploy/gunicorn.conf.py "app:create_app()"
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
