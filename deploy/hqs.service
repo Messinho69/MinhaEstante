@@ -1,0 +1,23 @@
+[Unit]
+Description=Gerenciador de HQs (gunicorn)
+After=network.target
+
+[Service]
+User=hqs
+Group=hqs
+WorkingDirectory=/opt/hqs
+EnvironmentFile=/etc/hqs/hqs.env
+# Só o nginx fala com o gunicorn, por socket local: a porta do app nunca fica exposta na rede.
+ExecStart=/opt/hqs/venv/bin/gunicorn --workers 3 --bind unix:/run/hqs/hqs.sock --umask 007 run:app
+RuntimeDirectory=hqs
+RuntimeDirectoryMode=0750
+Restart=on-failure
+# Endurecimento básico do serviço
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/hqs
+
+[Install]
+WantedBy=multi-user.target

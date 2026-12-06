@@ -1,0 +1,8 @@
+[Unit]
+Description=Backup diário do banco do Gerenciador de HQs
+
+[Service]
+Type=oneshot
+User=hqs
+Group=hqs
+ExecStart=/opt/hqs/venv/bin/python /opt/hqs/deploy/backup.py --banco /var/lib/hqs/hqs.db --destino /var/backups/hqs --dias 14
