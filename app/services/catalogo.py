@@ -4,6 +4,7 @@ O módulo é isolado do resto do sistema: se a API falhar, o cadastro manual
 continua funcionando. Outra fonte de catálogo pode ser acrescentada criando
 uma classe com o mesmo método ``buscar``.
 """
+
 import html
 import re
 
