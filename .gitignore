@@ -18,8 +18,14 @@ Lib/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
 htmlcov/
+
+# Dependências e cache do front-end (ESLint, Prettier, TypeScript)
+node_modules/
+.eslintcache
 
 # IDE e sistema operacional
 .vscode/
