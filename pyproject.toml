@@ -1,0 +1,24 @@
+[project]
+name = "minha-estante"
+version = "0.4.1"
+description = "Gerenciador de HQs, livros e séries (projeto integrador IFAL)"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "config", "run"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["app", "config.py", "run.py"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+check_untyped_defs = true

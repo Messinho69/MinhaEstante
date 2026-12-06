@@ -3,12 +3,13 @@
 `python run.py` sobe o servidor de desenvolvimento, só na máquina local.
 Em produção use o gunicorn (`gunicorn run:app`) com SECRET_KEY definida no ambiente.
 """
+
 import os
 
 if __name__ == "__main__":
     os.environ.setdefault("APP_ENV", "development")  # vale só para o servidor local
 
-from app import create_app  # noqa: E402
+from app import create_app
 
 app = create_app()
 

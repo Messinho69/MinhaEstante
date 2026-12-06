@@ -1,0 +1,20 @@
+{
+  "name": "minha-estante",
+  "version": "0.4.1",
+  "private": true,
+  "type": "module",
+  "description": "Ferramentas de qualidade do front-end (ESLint, Prettier e TypeScript)",
+  "scripts": {
+    "lint": "eslint app/static",
+    "format": "prettier --write \"app/static/**/*.{js,css}\"",
+    "format:check": "prettier --check \"app/static/**/*.{js,css}\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0",
+    "prettier": "^3.3.0",
+    "typescript": "^5.5.0"
+  }
+}

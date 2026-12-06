@@ -1,4 +1,5 @@
 """Configuração da aplicação. Valores sensíveis vêm de variáveis de ambiente."""
+
 import os
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -29,6 +30,4 @@ class Config:
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     # O cookie só trafega por HTTPS, exceto no desenvolvimento local (http://127.0.0.1).
-    SESSION_COOKIE_SECURE = (
-        os.environ.get("SESSION_COOKIE_SECURE", "0" if APP_ENV == "development" else "1") == "1"
-    )
+    SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "0" if APP_ENV == "development" else "1") == "1"
